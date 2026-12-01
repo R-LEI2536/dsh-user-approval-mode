@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.1] - 2026-12-01
+
+### Fixed
+
+- **The approval chip no longer paints over its neighbor when an external
+  restyler reverses the tool row.** The Menu primitive's anchor wrapper (an
+  unhashable `span` between the chip container and the trigger) carries an
+  automatic `min-width` floor equal to the chip's full text width: when the
+  tool row squeezes the chip container below that — observed under a skin
+  that lays the row out reversed — the wrapper refuses to shrink and the
+  pill paints past the container box, overlapping the chip next to it. The
+  container now lets its wrapper shrink (`min-width: 0` on direct
+  children), so the painted pill always equals its layout box and the
+  spans' own ellipsis guard takes over.
+
 ## [0.16.0] - 2026-12-01
 
 ### Changed

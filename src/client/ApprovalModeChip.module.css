@@ -8,6 +8,17 @@
   max-width: 100%;
 }
 
+/* The Menu primitive's anchor wrapper (an unhashable span, inline-flex) sits
+   between this container and the trigger. Its automatic min-width floor is
+   the chip's full text width, so when the tool row squeezes this container
+   below that the wrapper refuses to shrink and the pill paints past the
+   container box — over the neighboring chip (observed under a skin that
+   reverses the row direction). Let the wrapper shrink so paint stays == box
+   and the spans' own ellipsis guard takes over. */
+.container > * {
+  min-width: 0;
+}
+
 .trigger {
   display: inline-flex;
   align-items: center;
