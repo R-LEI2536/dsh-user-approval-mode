@@ -1,12 +1,19 @@
 .container {
   display: inline-flex;
   align-items: center;
+  /* Shrinkable inside the tool row: without min-width 0 the chip's
+     min-content (the full unwrapped text) is its flex floor and the row
+     overflows instead of the text ellipsizing. */
+  min-width: 0;
+  max-width: 100%;
 }
 
 .trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   height: 28px;
   padding: 0 8px 0 12px;
   font-size: 13px;
@@ -29,6 +36,19 @@
 .trigger:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Text seats shrink with an ellipsis, never per-character wrapping: CJK
+   line-breaks between any two glyphs, so an unguarded span's min-content is
+   one character and a squeezed chip renders 审/批 and 请/求/授/权 as vertical
+   columns that overflow the fixed 28px pill (same guard as the host's
+   PermissionSelect .triggerLabel). */
+.label,
+.mode {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .label {

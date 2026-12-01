@@ -23,6 +23,7 @@ ref_codes/
 
 # Local DSH dev artifacts (project-local skills, scratch); never published
 .dsh/
+.scratch/
 
 # IDE
 .vscode/
