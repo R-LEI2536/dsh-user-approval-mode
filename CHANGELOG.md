@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [0.16.0] - 2026-12-01
 
 ### Changed
 
@@ -28,6 +28,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or abort decision logs one greppable line:
   `[dsh-user-approval[run-code-strip]] decision=strip count=N` or
   `decision=abort reason=<why>`.
+
+### Fixed
+
+- **The approval chip no longer breaks into one character per line in a
+  squeezed composer tool row.** CJK text can break between any two glyphs,
+  so the chip's unguarded text spans had a one-glyph min-content: when the
+  row ran out of width the chip shrank to vertical columns (审 / 批 and
+  请 / 求 / 授 / 权) that overflowed the fixed-height pill. The chip
+  container and trigger now carry `min-width: 0` / `max-width: 100%`, and
+  the label and mode spans share the same guard as the host's
+  PermissionSelect trigger label (`white-space: nowrap`, hidden overflow,
+  ellipsis), so a squeezed chip degrades to a single-line ellipsis. The
+  narrow-composer collapse at the 460px container cut is unchanged, and
+  the new guards hold even in a host build without the composer row's
+  inline-size container (`src/client/ApprovalModeChip.module.css`).
+
+### Build
+
+- The committed `lib/` at the previous head did not contain that head's
+  src: the sub-call-split feature above shipped without
+  `run-code-strip.js` and without the split wiring in `lib/index.js`, so
+  a GitHub install at that commit ran the pre-split classifier path.
+  This release's bundle is rebuilt from the current src, which completes
+  the feature for GitHub installs.
 
 ## [0.15.0] - 2026-11-20
 
