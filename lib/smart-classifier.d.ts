@@ -178,6 +178,10 @@ export declare function createSmartShellEvaluator(options: {
     /** Optional `reason` string passed through when the upstream asked the
      *  user to escalate. We surface it as `justification` in evidence. */
     reasonForExec?: (execName: string) => string | undefined;
+    /** Optional logger for the run_code evidence splitter's decisions. A
+     *  broken or missing logger must never change a verdict; the split
+     *  itself never depends on it. */
+    log?: (message: string) => void;
 }): SmartShellEvaluator;
 export {};
 //# sourceMappingURL=smart-classifier.d.ts.map

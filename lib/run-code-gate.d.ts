@@ -54,6 +54,33 @@ export declare function runCodeProgramFromArguments(args: unknown): string | und
  * session log's tool-call event.
  */
 export declare function runCodePreview(code: string): string;
+/** Structural view of an acorn node; the grammar only ever reads `type`
+ * and a handful of well-known fields. Exported so `run-code-strip.ts`
+ * shares the same structural view. */
+export interface AcornNode {
+    readonly type: string;
+    readonly [field: string]: unknown;
+}
+/** Parse options mirror how the PTC runtime executes a program: a module-ish
+ * body with top-level `await` and a final `return`. Exported for
+ * `run-code-strip.ts`, which parses programs with the same goal. */
+export declare function parseProgramBody(code: string): readonly AcornNode[] | undefined;
+/** The sub-call binding. A program that binds this name anywhere — a
+ * variable declaration, a `for` binding, a catch parameter, a callback
+ * parameter — turns would-be gated `tools.*` calls into unguarded plain
+ * calls, so the whole program asks. Exported for `run-code-strip.ts`. */
+export declare const SUB_CALL_BINDING = "tools";
+export declare function isPlainIdentifier(node: AcornNode): node is AcornNode & {
+    name: string;
+};
+/**
+ * Collect every identifier the program declares — variables (including
+ * loop and `for`-init bindings), catch parameters, and function / arrow
+ * parameters. Used for two rules: local assignment is allowed only for
+ * declared names, and a program that shadows the `tools` binding anywhere
+ * asks as a whole. Exported for `run-code-strip.ts`'s shadow check.
+ */
+export declare function collectDeclaredNames(node: AcornNode, into: Set<string>): void;
 /** What the code-structure gate concluded about one top-level program. */
 export type RunCodeGateVerdict = 
 /** Every statement is a strict-grammar form. Allowed in every gated mode. */
