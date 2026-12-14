@@ -204,6 +204,16 @@ Web UI 状态独立管理，刷新时从服务器同步：
 
 ### DSH 版本兼容性
 
+**v0.15.0+ 要求 DSH ≥ 0.3.0-rc.1**：
+
+本版是 `0.3.0` 线的第一版，也是唯一一版——`0.2.x` 线不再接纳。15 条 `@deepseek-ai/dsh-*` devDependencies 精确钉到 `0.3.0-rc.1`；`@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 dev 钉跟着宿主走到 `4.2.0` / `3.20.0`；15 条 **peer 范围改为 `^0.3.0-rc.1`**。`^0.2.x` 到不了 `0.3.0`（上界是 `<0.3.0-0`），而旧线本来就要停用，没有理由再为它保留可安装性。`react` 的 peer 出于同一判断收为 **`^19.3.1`**：`0.3.0` 外壳提供 React 19.3，不再提供 18。三点需要知道：
+
+- **两个 client 包的 import 已迁到 `/client` 子路径。** `ui-primitives` 与 `ui-slots` 在 `0.3.0` 里是动态插件包，包根是空的 Host 入口；值、类型与模块增补现在都来自 `@deepseek-ai/dsh-client-ui-primitives/client` 与 `@deepseek-ai/dsh-client-ui-slots/client`。构建后的产物 require 的是子路径，`tsdown.config.ts` 也把两个子路径列为 external。
+- **组件代码没有变化。** `src/` 没有用到任何 React 19 被移除的写法（`ReactDOM.render`、`findDOMNode`、`defaultProps`、`propTypes`、无初值的 `useRef`），产物里 `react` 与 `react/jsx-runtime` 仍是 external。
+- **门禁是实算的，不是推出来的。** 现役声明在运行时 `0.3.0-rc.1` 上通过；把旧 rc 精确钉死的对照清单被拒，同一份声明在 `0.2.2-rc.3` 上也被拒——因为下限已经抬走。计算用的是 `@deepseek-ai/dsh-app-boot@0.3.0-rc.1` 自带的真实 `evaluatePluginCompatibility`。
+
+0.15.0 按静态验证交付（`pnpm typecheck`、139 个测试、`pnpm build`，以及兼容门实算），面对真实的 `0.3.0-rc.1` 类型。**实机验证（安装门、冷启动、Web UI，以及 `/client` 在真实模块加载器里的解析）推迟到宿主升级那一轮**——本机宿主仍为 `0.2.2-rc.3`，且 Node（`24.18.0`）低于 `0.3.0` 的下限（`^24.22.3 || >=26.13.1`）；清单见 [`docs/2026-12-14-dsh-v0-3-0-rc-1-compatibility-audit.md`](docs/2026-12-14-dsh-v0-3-0-rc-1-compatibility-audit.md)。
+
 **v0.14.0+ 要求 DSH ≥ 0.2.1-rc.2（按 0.2.2-rc.3 验证）**：
 
 依赖线与 0.13.0 完全相同——peer 下限、dev 钉与实算的兼容门都没动,下方

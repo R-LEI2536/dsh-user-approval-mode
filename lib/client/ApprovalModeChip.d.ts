@@ -1,4 +1,4 @@
-import type { PropsRuntime, InjectFace } from '@deepseek-ai/dsh-client-ui-slots';
+import type { PropsRuntime, InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { ApprovalMode } from '../index';
 import type { ApprovalKey } from './locales';
 /** Injected business face from the client plugin. */

@@ -13,7 +13,7 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import { type ApprovalKey, type ApprovalPageKey } from './locales';
 export type { ApprovalKey, ApprovalPageKey } from './locales';
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     interface LocaleNamespaceMap {
         /** The approval mode chip's copy. */
         'dsh-user-approval-mode': ApprovalKey;

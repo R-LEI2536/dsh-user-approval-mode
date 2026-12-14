@@ -15,8 +15,8 @@
  * deliberately deployer-only — they live in `cordis.yml`, not here.
  */
 import { useState, useEffect, useSyncExternalStore, useRef, type ReactElement } from 'react'
-import type { PropsRuntime, InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
-import { Menu, Input, Switch, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsRuntime, InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Menu, Input, Switch, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 // DSH 0.1.7: `SettingsScope` 已改名为 `ConfigForm`（dsh-client-ui-settings 的客户端子路径）。
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { Config } from '../index'

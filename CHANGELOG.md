@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0] - 2026-12-14
+
+### Changed
+
+- **The dependency line moves to DSH `0.3.0-rc.1`, and it is the only line this
+  release supports.** The fifteen `@deepseek-ai/dsh-*` devDependencies are
+  pinned exactly to `0.3.0-rc.1`; the `@deepseek-ai/cordis` /
+  `@deepseek-ai/schemastery` dev pins follow the host to `4.2.0` / `3.20.0`;
+  and the fifteen **peer ranges move to `^0.3.0-rc.1`**. A `^0.2.x` range cannot
+  reach `0.3.0` (its upper bound is `<0.3.0-0`), and the `0.2.x` line is being
+  retired, so the release does not carry a dual range.
+
+- **React 19 is adopted.** The `react` peer becomes `^19.3.1` and the dev pins
+  move to `react ^19.3.1` / `@types/react ~19.3`: the `0.3.0` shell supplies
+  React 19.3 and no longer React 18. Component code is unchanged — `src/` uses
+  none of the React 19 removals (`ReactDOM.render`, `findDOMNode`,
+  `defaultProps`, `propTypes`, untyped `useRef`), and the bundle keeps `react` /
+  `react/jsx-runtime` external.
+
+- **The client packages now import from their `/client` subpaths.** `ui-slots`
+  and `ui-primitives` became dynamic plugin packages whose package root is an
+  empty Host entry: the two components take `Menu` / `Input` / `Switch` /
+  `IconChevronDownOutlineRegular` from
+  `@deepseek-ai/dsh-client-ui-primitives/client`, and the slot types plus the
+  `LocaleNamespaceMap` augmentation come from
+  `@deepseek-ai/dsh-client-ui-slots/client`. `tsdown.config.ts` externalizes
+  both subpaths, and the rebuilt `lib/` is committed with the change.
+
+### Verified
+
+- `pnpm typecheck`, 139 tests, `pnpm build`, and a real
+  `evaluatePluginCompatibility` run from `@deepseek-ai/dsh-app-boot@0.3.0-rc.1`:
+  the shipped declaration passes at runtime `0.3.0-rc.1`, three controls that
+  pin the old rc exactly are rejected, and the same manifest is rejected at
+  `0.2.2-rc.3` because the floor moved. Host-side verification is deferred to
+  the host-upgrade round — this machine's host is still `0.2.2-rc.3` and its
+  Node (`24.18.0`) is below the `0.3.0` floor. Details:
+  [`docs/2026-12-14-dsh-v0-3-0-rc-1-compatibility-audit.md`](docs/2026-12-14-dsh-v0-3-0-rc-1-compatibility-audit.md).
+
 ## [0.14.0] - 2026-11-20
 
 ### Changed
