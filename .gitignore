@@ -24,6 +24,9 @@ ref_codes/
 # Local DSH dev artifacts (project-local skills, scratch); never published
 .dsh/
 
+# Local agent tooling artifacts (compat gate, npm cache); never published
+.agents/
+
 # IDE
 .vscode/
 .idea/
