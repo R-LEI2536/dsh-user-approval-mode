@@ -25,6 +25,9 @@ ref_codes/
 .dsh/
 .scratch/
 
+# Local agent tooling artifacts (compat gate, npm cache); never published
+.agents/
+
 # IDE
 .vscode/
 .idea/
