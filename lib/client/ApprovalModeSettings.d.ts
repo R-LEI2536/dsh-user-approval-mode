@@ -1,4 +1,4 @@
-import type { PropsRuntime, InjectFace } from '@deepseek-ai/dsh-client-ui-slots';
+import type { PropsRuntime, InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client';
 import type { Config } from '../index';
 import type { ApprovalPageKey } from './locales';

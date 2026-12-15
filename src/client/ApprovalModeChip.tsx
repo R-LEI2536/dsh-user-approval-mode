@@ -8,8 +8,8 @@
  * rendered with `portal` — without it the list can be clipped by the composer.
  */
 import { useState, useEffect } from 'react'
-import type { PropsRuntime, InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
-import { Menu, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsRuntime, InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Menu, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ApprovalMode } from '../index'
 import { APPROVAL_MODES } from './mode-text'
 import type { ApprovalKey } from './locales'

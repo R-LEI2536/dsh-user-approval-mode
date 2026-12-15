@@ -163,6 +163,44 @@ For technical details, see [`docs/2026-08-20-plugin-event-compatibility-issue.md
 
 ### DSH Version Compatibility
 
+**v0.17.0+ requires DSH ≥ 0.3.0-rc.2**:
+
+This is the first release on the `0.3.0` line, and the only one — the `0.2.x`
+line is no longer admitted. The fifteen `@deepseek-ai/dsh-*` devDependencies
+are pinned exactly to `0.3.0-rc.2`; the `@deepseek-ai/cordis` and
+`@deepseek-ai/schemastery` dev pins follow the host to `4.2.0` / `3.20.0`; and
+the fifteen **peer ranges move to `^0.3.0-rc.2`**. A `^0.2.x` range cannot
+reach `0.3.0` (its upper bound is `<0.3.0-0`), and with the old line being
+retired there is nothing left to keep it installable for. `react` and
+`react-dom` follow the same decision and become **`^19.3.1`**: the `0.3.0`
+shell supplies React 19.3 and no longer React 18. Three things are worth
+knowing:
+
+- **The client imports moved to the `/client` subpaths.** `ui-primitives` and
+  `ui-slots` are dynamic plugin packages in `0.3.0`; their package root is an
+  empty Host entry, and the values, types and module augmentation now come from
+  `@deepseek-ai/dsh-client-ui-primitives/client` and
+  `@deepseek-ai/dsh-client-ui-slots/client`. The built bundle requires the
+  subpath, and `tsdown.config.ts` lists both subpaths as external.
+- **Component code did not change.** `src/` uses none of the React 19 removals
+  (`ReactDOM.render`, `findDOMNode`, `defaultProps`, `propTypes`, untyped
+  `useRef`), and the bundle keeps `react`, `react-dom` and
+  `react/jsx-runtime` external.
+- **The gate was measured, not derived.** With the shipped declaration it
+  passes at runtime `0.3.0-rc.2`; controls that pin the old rc exactly are
+  rejected, and the same manifest is rejected at `0.2.2-rc.3` because the floor
+  moved. It was computed with the real `evaluatePluginCompatibility` from
+  `@deepseek-ai/dsh-app-boot@0.3.0-rc.2`.
+
+0.17.0 keeps everything from 0.15.0–0.16.1 and is verified statically
+(`pnpm typecheck`, 199 tests, `pnpm build`, and the gate) against the real
+`0.3.0-rc.2` types. Live verification (install gate, cold start, Web UI, and
+`/client` resolution in the real module loader) is **deferred to the
+host-upgrade round** — the local host still runs `0.2.2-rc.3` and its Node
+(`24.18.0`) is below the `0.3.0` floor (`^24.22.3 || >=26.13.1`); the checklist
+is in
+[`docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md`](docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md).
+
 **v0.15.0+ requires DSH ≥ 0.2.1-rc.2 (verified against 0.2.2-rc.3)**:
 
 Same dependency line as 0.14.0 — the peer floor, dev pins and the measured

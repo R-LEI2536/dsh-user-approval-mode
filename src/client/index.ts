@@ -39,7 +39,7 @@ import { en, zh, enPage, zhPage, type ApprovalKey, type ApprovalPageKey } from '
 
 export type { ApprovalKey, ApprovalPageKey } from './locales'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The approval mode chip's copy. */
     'dsh-user-approval-mode': ApprovalKey

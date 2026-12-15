@@ -5,6 +5,47 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.0] - 2026-12-15
+
+### Changed
+
+- **The dependency line moves to DSH `0.3.0-rc.2`, and it is the only line this
+  release supports.** The fifteen `@deepseek-ai/dsh-*` devDependencies are
+  pinned exactly to `0.3.0-rc.2`; the `@deepseek-ai/cordis` /
+  `@deepseek-ai/schemastery` dev pins follow the host to `4.2.0` / `3.20.0`;
+  and the fifteen **peer ranges move to `^0.3.0-rc.2`**. A `^0.2.x` range cannot
+  reach `0.3.0` (its upper bound is `<0.3.0-0`), and the `0.2.x` line is being
+  retired, so the release does not carry a dual range. Everything from
+  `0.15.0`–`0.16.1` (including the `acorn` runtime dependency) is kept.
+
+- **React 19 is adopted.** The `react` peer becomes `^19.3.1`, `react-dom`
+  joins the peer list at `^19.3.1`, and the dev pins move to `react ^19.3.1` /
+  `react-dom ^19.3.1` / `@types/react ~19.3` / `@types/react-dom ~19.3`: the
+  `0.3.0` shell supplies React 19.3 and no longer React 18. Component code is
+  unchanged — `src/` uses none of the React 19 removals (`ReactDOM.render`,
+  `findDOMNode`, `defaultProps`, `propTypes`, untyped `useRef`), and the bundle
+  keeps `react`, `react-dom`, and `react/jsx-runtime` external.
+
+- **The client packages now import from their `/client` subpaths.** `ui-slots`
+  and `ui-primitives` became dynamic plugin packages whose package root is an
+  empty Host entry: the components take `Menu` / `Switch` /
+  `IconChevronDownOutlineRegular` from
+  `@deepseek-ai/dsh-client-ui-primitives/client`, and the slot types plus the
+  `LocaleNamespaceMap` augmentation come from
+  `@deepseek-ai/dsh-client-ui-slots/client`. `tsdown.config.ts` externalizes
+  both subpaths, and the rebuilt `lib/` is committed with the change.
+
+### Verified
+
+- `pnpm typecheck`, 199 tests, `pnpm build`, and a real
+  `evaluatePluginCompatibility` run from `@deepseek-ai/dsh-app-boot@0.3.0-rc.2`:
+  the shipped declaration passes at runtime `0.3.0-rc.2`, three controls that
+  pin the old rc exactly are rejected, and the same manifest is rejected at
+  `0.2.2-rc.3` because the floor moved. Host-side verification is deferred to
+  the host-upgrade round — this machine's host is still `0.2.2-rc.3` and its
+  Node (`24.18.0`) is below the `0.3.0` floor. Details:
+  [`docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md`](docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md).
+
 ## [0.16.1] - 2026-12-01
 
 ### Fixed
