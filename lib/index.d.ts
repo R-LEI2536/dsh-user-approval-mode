@@ -69,11 +69,11 @@ export declare function fillAskTemplate(template: string, tool: string, mode: st
 export interface Config {
     /** 新会话的默认模式；`approval/mode` 事件缺席时即此值。默认 `off`。 */
     default?: ApprovalMode;
-    /** 编辑族工具名（默认 write/edit/str_replace_editor/update_goal）。 */
+    /** 编辑族工具名（默认 write/edit/str_replace_editor/update_goal/create_worktree/office_convert/office_recalculate）。 */
     editTools?: string[];
     /** shell 族工具名（默认 bash/pwsh 及原始变体）。 */
     shellTools?: string[];
-    /** 只读工具名（默认 read/glob/grep/read_image/list_directory/todo_write + list_subagent_models/schedule_list/schedule_view/working_directory/list_agents/job_list/get_goal）；任何模式下免审。 */
+    /** 只读工具名（默认 read/glob/grep/read_image/list_directory/todo_write + list_subagent_models/schedule_list/schedule_view/working_directory/list_agents/job_list/get_goal/office_render）；任何模式下免审。 */
     readOnlyTools?: string[];
     /** 永远免审的控制/编排工具（默认 ask_user_question/exit_plan_mode + job_output/skill/subagent/subagent_fork/present/wait_agent/send_message/job_kill + team_task 四件套 + run_code + dsh-mnemon 的 17 个 mnemon_* 工具）。注意 run_code 例外：PTC 顶层调用按程序代码结构分类（纯 tools.* 子调用放行，其余 ask），见 ADR 0004。 */
     autoAllowTools?: string[];

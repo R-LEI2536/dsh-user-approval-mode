@@ -128,11 +128,11 @@ const sessionModes = new WeakMap<Session, ApprovalMode>()
 export interface Config {
   /** 新会话的默认模式；`approval/mode` 事件缺席时即此值。默认 `off`。 */
   default?: ApprovalMode
-  /** 编辑族工具名（默认 write/edit/str_replace_editor/update_goal）。 */
+  /** 编辑族工具名（默认 write/edit/str_replace_editor/update_goal/create_worktree/office_convert/office_recalculate）。 */
   editTools?: string[]
   /** shell 族工具名（默认 bash/pwsh 及原始变体）。 */
   shellTools?: string[]
-  /** 只读工具名（默认 read/glob/grep/read_image/list_directory/todo_write + list_subagent_models/schedule_list/schedule_view/working_directory/list_agents/job_list/get_goal）；任何模式下免审。 */
+  /** 只读工具名（默认 read/glob/grep/read_image/list_directory/todo_write + list_subagent_models/schedule_list/schedule_view/working_directory/list_agents/job_list/get_goal/office_render）；任何模式下免审。 */
   readOnlyTools?: string[]
   /** 永远免审的控制/编排工具（默认 ask_user_question/exit_plan_mode + job_output/skill/subagent/subagent_fork/present/wait_agent/send_message/job_kill + team_task 四件套 + run_code + dsh-mnemon 的 17 个 mnemon_* 工具）。注意 run_code 例外：PTC 顶层调用按程序代码结构分类（纯 tools.* 子调用放行，其余 ask），见 ADR 0004。 */
   autoAllowTools?: string[]
@@ -205,16 +205,16 @@ export const Config: Schema<Config, VolatileConfig> = Schema.object({
     .default('off')
     .description('The approval mode assigned to new sessions. Each session can still be switched at runtime via the composer chip.'),
   editTools: Schema.array(Schema.string())
-    .default(['write', 'edit', 'str_replace_editor', 'update_goal'])
-    .description('Tools classified as the "edit" family — file modifications. Auto-approved under auto-edit mode.')
+    .default(['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate'])
+    .description('Tools classified as the "edit" family — file modifications. Auto-approved under auto-edit mode. `create_worktree` ships edit: it creates a new branch and checkout under the session\'s existing write policy, then changes the session directory. `office_convert` and `office_recalculate` ship edit: they produce a new output file in the Office kit output store, which the model copies with the shell.')
     .volatile(),
   shellTools: Schema.array(Schema.string())
     .default(['bash', 'pwsh', 'tool:bash', 'tool:pwsh'])
     .description('Tools classified as the "shell" family — command execution. Always require approval under request and auto-edit modes.')
     .volatile(),
   readOnlyTools: Schema.array(Schema.string())
-    .default(['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal'])
-    .description('Tools classified as the "read-only" family. Always allowed regardless of mode. `working_directory` ships read-only: the sandbox permission roots stay fixed, only relative-path resolution follows the new directory.')
+    .default(['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal', 'office_render'])
+    .description('Tools classified as the "read-only" family. Always allowed regardless of mode. `working_directory` ships read-only: the sandbox permission roots stay fixed, only relative-path resolution follows the new directory. `office_render` ships read-only: it returns images only and writes no file.')
     .volatile(),
   autoAllowTools: Schema.array(Schema.string())
     .default(['ask_user_question', 'exit_plan_mode', 'job_output', 'skill', 'subagent', 'subagent_fork', 'present', 'wait_agent', 'send_message', 'job_kill', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'run_code', 'mnemon_document_create', 'mnemon_document_manage', 'mnemon_document_search', 'mnemon_forget', 'mnemon_link', 'mnemon_memory_bodies', 'mnemon_memory_body_create', 'mnemon_memory_body_merge', 'mnemon_memory_body_update', 'mnemon_recall', 'mnemon_related', 'mnemon_remember', 'mnemon_runtime_memory', 'mnemon_status', 'mnemon_subagent_result', 'mnemon_view_action', 'mnemon_view_route'])

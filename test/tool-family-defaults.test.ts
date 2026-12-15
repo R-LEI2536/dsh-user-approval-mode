@@ -60,6 +60,36 @@ test('defaults: common DSH tools ship as defaults (not left to each deployment)'
   }
 })
 
+test('defaults: create_worktree ships in the edit family, not auto-allowed', () => {
+  // The experimental worktree tool creates a new Git branch and checkout under
+  // the session's existing write policy, then switches the session directory.
+  // That is a local write action: request mode must still ask for it, so it
+  // belongs in editTools (allowed by auto-edit and smart) and not in
+  // readOnlyTools or autoAllowTools.
+  assert.ok(defaultList('editTools').includes('create_worktree'), 'editTools must default to include create_worktree')
+  for (const field of ['shellTools', 'readOnlyTools'] as const) {
+    assert.ok(!defaultList(field).includes('create_worktree'), `create_worktree must not ship in ${field}`)
+  }
+  assert.ok(!defaultList('autoAllowTools').includes('create_worktree'), 'create_worktree must not ship auto-allowed')
+})
+
+test('defaults: file-producing office tools ship edit, office_render ships read-only', () => {
+  // office_convert and office_recalculate produce a new output file in the
+  // Office kit output store (the model copies it with the shell), so they are
+  // write actions and ship in the edit family. office_render returns images
+  // only and writes no file, so it ships read-only.
+  for (const name of ['office_convert', 'office_recalculate']) {
+    assert.ok(defaultList('editTools').includes(name), `editTools must default to include ${name}`)
+    assert.ok(!defaultList('readOnlyTools').includes(name), `${name} must not ship in readOnlyTools`)
+  }
+  assert.ok(defaultList('readOnlyTools').includes('office_render'), 'readOnlyTools must default to include office_render')
+  assert.ok(!defaultList('editTools').includes('office_render'), 'office_render must not ship in editTools')
+  for (const field of ['shellTools', 'autoAllowTools'] as const) {
+    const overlap = defaultList(field).filter(name => name.startsWith('office_'))
+    assert.deepEqual(overlap, [], `office_* tools must not appear in ${field}`)
+  }
+})
+
 test('defaults: the retired reMe tool no longer ships in any list', () => {
   // reMe is offline (the name has 0 hits in the 0.2.2-rc.3 host tree) and was
   // an inert entry for several releases. The removal is deliberate — pin it so

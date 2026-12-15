@@ -788,9 +788,9 @@ These are the plugin's schema defaults (`src/index.ts`); the bundle patch this
 package ships (`cordis.patch.yml`) repeats them verbatim, so a bundle install
 and a manual insert behave identically:
 - `default`: `off` (plugin disabled by default)
-- `editTools`: `['write', 'edit', 'str_replace_editor', 'update_goal']`
+- `editTools`: `['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate']`
 - `shellTools`: `['bash', 'pwsh', 'tool:bash', 'tool:pwsh']`
-- `readOnlyTools`: `['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal']`
+- `readOnlyTools`: `['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal', 'office_render']`
 - `autoAllowTools`: `['ask_user_question', 'exit_plan_mode', 'job_output', 'skill', 'subagent', 'subagent_fork', 'present', 'wait_agent', 'send_message', 'job_kill', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'run_code', 'mnemon_document_create', 'mnemon_document_manage', 'mnemon_document_search', 'mnemon_forget', 'mnemon_link', 'mnemon_memory_bodies', 'mnemon_memory_body_create', 'mnemon_memory_body_merge', 'mnemon_memory_body_update', 'mnemon_recall', 'mnemon_related', 'mnemon_remember', 'mnemon_runtime_memory', 'mnemon_status', 'mnemon_subagent_result', 'mnemon_view_action', 'mnemon_view_route']`
 - `unclassified`: `ask`
 
@@ -814,9 +814,9 @@ You can customize the plugin behavior in your agent preset:
         default: auto-edit
         
         # Custom tool classifications (these are the shipped defaults)
-        editTools: ['write', 'edit', 'str_replace_editor', 'update_goal']
+        editTools: ['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate']
         shellTools: ['bash', 'pwsh', 'tool:bash', 'tool:pwsh']
-        readOnlyTools: ['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal']
+        readOnlyTools: ['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal', 'office_render']
         autoAllowTools: ['ask_user_question', 'exit_plan_mode', 'job_output', 'skill', 'subagent', 'subagent_fork', 'present', 'wait_agent', 'send_message', 'job_kill', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'run_code', 'mnemon_document_create', 'mnemon_document_manage', 'mnemon_document_search', 'mnemon_forget', 'mnemon_link', 'mnemon_memory_bodies', 'mnemon_memory_body_create', 'mnemon_memory_body_merge', 'mnemon_memory_body_update', 'mnemon_recall', 'mnemon_related', 'mnemon_remember', 'mnemon_runtime_memory', 'mnemon_status', 'mnemon_subagent_result', 'mnemon_view_action', 'mnemon_view_route']
         
         # Strategy for unclassified tools: 'ask' (safer) or 'allow' (faster)
@@ -844,9 +844,9 @@ You can customize the plugin behavior in your agent preset:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `default` | string | `off` | Default approval mode for new sessions. Options: `request`, `auto-edit`, `smart`, `yolo`, `off` |
-| `editTools` | string[] | `['write', 'edit', 'str_replace_editor', 'update_goal']` | Tools classified as "edit" family (file modifications) |
+| `editTools` | string[] | `['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate']` | Tools classified as "edit" family (file modifications). `create_worktree` ships edit: it creates a new branch and checkout under the session's existing write policy, then changes the session directory. `office_convert` and `office_recalculate` ship edit: they produce a new output file in the Office kit output store, which the model copies with the shell |
 | `shellTools` | string[] | `['bash', 'pwsh', 'tool:bash', 'tool:pwsh']` | Tools classified as "shell" family (command execution) |
-| `readOnlyTools` | string[] | `['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal']` | Tools classified as "readonly" family (always allowed). `working_directory` ships read-only: sandbox permission roots stay fixed, only relative-path resolution follows the new directory |
+| `readOnlyTools` | string[] | `['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal', 'office_render']` | Tools classified as "readonly" family (always allowed). `working_directory` ships read-only: sandbox permission roots stay fixed, only relative-path resolution follows the new directory. `office_render` ships read-only: it returns images only and writes no file |
 | `autoAllowTools` | string[] | `['ask_user_question', 'exit_plan_mode', 'job_output', 'skill', 'subagent', 'subagent_fork', 'present', 'wait_agent', 'send_message', 'job_kill', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'run_code', + 17 `mnemon_*` names]` | Tools that always bypass approval. `run_code` ships here because it is the PTC preset's transport: the top-level call is classified by the program's code structure first (pure `tools.*` programs pass to the sub-call gate, other JS prompts), and the sub-calls still pass the gate. Remove it to gate the transport itself (one blind prompt per program, no code inspection). All 17 `mnemon_*` tools (dsh-mnemon) also ship here — compatible with dsh-mnemon out of the box; delete the mnemon_* names to gate them |
 | `unclassified` | string | `ask` | Strategy for unclassified tools: `ask` (require approval) or `allow` (auto-approve) |
 | `readOnlyGitCommands` | boolean | `true` | Allow a strictly-parsed read-only command chain instead of prompting (see [Read-only git commands](#read-only-git-commands)). Also a switch on the settings page; user overrides layer over this base |
@@ -876,9 +876,9 @@ The plugin automatically classifies tools into four families:
 
 | Family | Default Tools | Behavior |
 |--------|--------------|----------|
-| **Edit** | `write`, `edit`, `str_replace_editor`, `update_goal` | File modification tools |
+| **Edit** | `write`, `edit`, `str_replace_editor`, `update_goal`, `create_worktree`, `office_convert`, `office_recalculate` | File modification tools |
 | **Shell** | `bash`, `pwsh`, `tool:bash`, `tool:pwsh` | Command execution tools |
-| **Read-Only** | `read`, `glob`, `grep`, `read_image`, `list_directory`, `todo_write`, `list_subagent_models`, `schedule_list`, `schedule_view`, `working_directory`, `list_agents`, `job_list`, `get_goal` | Safe browsing tools (always allowed) |
+| **Read-Only** | `read`, `glob`, `grep`, `read_image`, `list_directory`, `todo_write`, `list_subagent_models`, `schedule_list`, `schedule_view`, `working_directory`, `list_agents`, `job_list`, `get_goal`, `office_render` | Safe browsing tools (always allowed) |
 | **Other** | *all other tools* | Unclassified tools, behavior depends on `unclassified` config |
 
 `run_code` is the PTC preset's transport and is deliberately kept out of every

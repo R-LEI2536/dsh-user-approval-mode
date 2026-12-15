@@ -491,9 +491,9 @@ schema 默认  →  cordis `base`（部署方的 cordis 配置）  →  用户�
 （`cordis.patch.yml`）逐字重复同一份名单，所以"装 bundle"和"手动 insert"
 生效的行为完全一致：
 - `default`: `off`（默认禁用插件）
-- `editTools`: `['write', 'edit', 'str_replace_editor', 'update_goal']`
+- `editTools`: `['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate']`
 - `shellTools`: `['bash', 'pwsh', 'tool:bash', 'tool:pwsh']`
-- `readOnlyTools`: `['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal']`
+- `readOnlyTools`: `['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal', 'office_render']`
 - `autoAllowTools`: `['ask_user_question', 'exit_plan_mode', 'job_output', 'skill', 'subagent', 'subagent_fork', 'present', 'wait_agent', 'send_message', 'job_kill', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'run_code', 'mnemon_document_create', 'mnemon_document_manage', 'mnemon_document_search', 'mnemon_forget', 'mnemon_link', 'mnemon_memory_bodies', 'mnemon_memory_body_create', 'mnemon_memory_body_merge', 'mnemon_memory_body_update', 'mnemon_recall', 'mnemon_related', 'mnemon_remember', 'mnemon_runtime_memory', 'mnemon_status', 'mnemon_subagent_result', 'mnemon_view_action', 'mnemon_view_route']`
 - `unclassified`: `ask`
 
@@ -516,9 +516,9 @@ schema 默认  →  cordis `base`（部署方的 cordis 配置）  →  用户�
         default: auto-edit
         
         # 自定义工具分类（下面列的就是出厂默认值）
-        editTools: ['write', 'edit', 'str_replace_editor', 'update_goal']
+        editTools: ['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate']
         shellTools: ['bash', 'pwsh', 'tool:bash', 'tool:pwsh']
-        readOnlyTools: ['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal']
+        readOnlyTools: ['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal', 'office_render']
         autoAllowTools: ['ask_user_question', 'exit_plan_mode', 'job_output', 'skill', 'subagent', 'subagent_fork', 'present', 'wait_agent', 'send_message', 'job_kill', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'run_code', 'mnemon_document_create', 'mnemon_document_manage', 'mnemon_document_search', 'mnemon_forget', 'mnemon_link', 'mnemon_memory_bodies', 'mnemon_memory_body_create', 'mnemon_memory_body_merge', 'mnemon_memory_body_update', 'mnemon_recall', 'mnemon_related', 'mnemon_remember', 'mnemon_runtime_memory', 'mnemon_status', 'mnemon_subagent_result', 'mnemon_view_action', 'mnemon_view_route']
         
         # 未分类工具的策略：'ask'（更安全）或 'allow'（更快）
@@ -546,9 +546,9 @@ schema 默认  →  cordis `base`（部署方的 cordis 配置）  →  用户�
 | 选项 | 类型 | 默认值 | 描述 |
 |------|------|--------|------|
 | `default` | string | `off` | 新会话的默认审批模式。选项：`request`、`auto-edit`、`smart`、`yolo`、`off` |
-| `editTools` | string[] | `['write', 'edit', 'str_replace_editor', 'update_goal']` | 分类为"编辑"族的工具（文件修改） |
+| `editTools` | string[] | `['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate']` | 分类为"编辑"族的工具（文件修改）。`create_worktree` 归编辑族：在会话现有写权限下创建新分支与检出目录，再切换会话目录。`office_convert` 和 `office_recalculate` 归编辑族：它们在 Office kit 输出目录生成新的输出文件，模型再用 shell 复制到目标位置 |
 | `shellTools` | string[] | `['bash', 'pwsh', 'tool:bash', 'tool:pwsh']` | 分类为"Shell"族的工具（命令执行） |
-| `readOnlyTools` | string[] | `['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal']` | 分类为"只读"族的工具（始终允许）。`working_directory` 归只读族：沙箱权限根不变，只有相对路径解析跟随新目录 |
+| `readOnlyTools` | string[] | `['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal', 'office_render']` | 分类为"只读"族的工具（始终允许）。`working_directory` 归只读族：沙箱权限根不变，只有相对路径解析跟随新目录。`office_render` 归只读族：只返回图片，不生成文件 |
 | `autoAllowTools` | string[] | `['ask_user_question', 'exit_plan_mode', 'job_output', 'skill', 'subagent', 'subagent_fork', 'present', 'wait_agent', 'send_message', 'job_kill', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'run_code', + 17 个 `mnemon_*` 名]` | 始终绕过审批的工具。`run_code` 在此是因为 PTC preset 下它是传输层：顶层调用先按程序代码结构裁决（纯 `tools.*` 程序放行交给子调用闸门，其余 JS 弹窗），程序内子调用仍逐个过闸；删掉它则改为「每个程序盲弹一次」、不做代码检查。dsh-mnemon 的 17 个 `mnemon_*` 工具也默认在此——开箱已兼容 dsh-mnemon；删掉这些名字可改为弹窗 |
 | `unclassified` | string | `ask` | 未分类工具的策略：`ask`（需要审批）或 `allow`（自动批准） |
 | `readOnlyGitCommands` | boolean | `true` | 放行严格解析后的只读命令链而不再弹窗（见[只读 git 命令](#只读-git-命令)）。同时是设置页开关；用户覆盖叠加在该 base 之上 |
@@ -577,9 +577,9 @@ patch 逐字重复同一份名单——装 bundle 与手动 insert 的行为一�
 
 | 族 | 默认工具 | 行为 |
 |------|---------|------|
-| **编辑** | `write`, `edit`, `str_replace_editor`, `update_goal` | 文件修改工具 |
+| **编辑** | `write`, `edit`, `str_replace_editor`, `update_goal`, `create_worktree`, `office_convert`, `office_recalculate` | 文件修改工具 |
 | **Shell** | `bash`, `pwsh`, `tool:bash`, `tool:pwsh` | 命令执行工具 |
-| **只读** | `read`, `glob`, `grep`, `read_image`, `list_directory`, `todo_write`, `list_subagent_models`, `schedule_list`, `schedule_view`, `working_directory`, `list_agents`, `job_list`, `get_goal` | 安全浏览工具（始终允许） |
+| **只读** | `read`, `glob`, `grep`, `read_image`, `list_directory`, `todo_write`, `list_subagent_models`, `schedule_list`, `schedule_view`, `working_directory`, `list_agents`, `job_list`, `get_goal`, `office_render` | 安全浏览工具（始终允许） |
 | **其他** | *所有其他工具* | 未分类工具，行为取决于 `unclassified` 配置 |
 
 `run_code` 是 PTC preset 的传输层，刻意不放进任何族：它默认在 `autoAllowTools`

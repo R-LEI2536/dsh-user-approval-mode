@@ -35,9 +35,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `@deepseek-ai/dsh-client-ui-slots/client`. `tsdown.config.ts` externalizes
   both subpaths, and the rebuilt `lib/` is committed with the change.
 
+- **`editTools` gains `create_worktree`.** The experimental worktree tool
+  creates a new Git branch and checkout under the session's existing write
+  policy, then changes the session directory. Because it writes a checkout, it
+  joins the edit family rather than the read-only list: request mode still
+  asks, while auto-edit and smart pass it through with the other edit tools.
+  The schema, settings-page fallback, bundle patch, both READMEs, `CONTEXT.md`,
+  and `test/tool-family-defaults.test.ts` carry the new default; `lib/` is
+  rebuilt.
+
+- **`editTools` gains `office_convert` and `office_recalculate`;
+  `readOnlyTools` gains `office_render`.** The Office conversion and
+  recalculation tools produce a new output file in the Office kit output store
+  (the model copies it to its destination with the shell), so they are write
+  actions and ship in the edit family. `office_render` returns images only and
+  writes no file, so it ships read-only. The same default mirrors and the
+  pinning test are updated; `lib/` is rebuilt.
+
 ### Verified
 
-- `pnpm typecheck`, 199 tests, `pnpm build`, and a real
+- `pnpm typecheck`, 201 tests, `pnpm build`, and a real
   `evaluatePluginCompatibility` run from `@deepseek-ai/dsh-app-boot@0.3.0-rc.2`:
   the shipped declaration passes at runtime `0.3.0-rc.2`, three controls that
   pin the old rc exactly are rejected, and the same manifest is rejected at
