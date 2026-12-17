@@ -10,10 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The dependency line moves to DSH `0.3.0-rc.2`, and it is the only line this
-  release supports.** The fifteen `@deepseek-ai/dsh-*` devDependencies are
+  release supports.** The sixteen `@deepseek-ai/dsh-*` devDependencies are
   pinned exactly to `0.3.0-rc.2`; the `@deepseek-ai/cordis` /
   `@deepseek-ai/schemastery` dev pins follow the host to `4.2.0` / `3.20.0`;
-  and the fifteen **peer ranges move to `^0.3.0-rc.2`**. A `^0.2.x` range cannot
+  and the sixteen **peer ranges are on `^0.3.0-rc.2`**. A `^0.2.x` range cannot
   reach `0.3.0` (its upper bound is `<0.3.0-0`), and the `0.2.x` line is being
   retired, so the release does not carry a dual range. Everything from
   `0.15.0`–`0.16.1` (including the `acorn` runtime dependency) is kept.
@@ -52,9 +52,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writes no file, so it ships read-only. The same default mirrors and the
   pinning test are updated; `lib/` is rebuilt.
 
+- **Approval modes now persist across DSH restarts.** The per-session mode is
+  stored in the optional `@deepseek-ai/dsh-storage-domain` service under a
+  plugin-owned `user_approval_mode` domain (one record per session id), while
+  the in-memory WeakMap remains the live cache and the fallback when the
+  storage service is absent or fails to open. Switching a mode writes the
+  record before the live mode and sandbox change; a failed write reports an
+  error and leaves the current mode untouched. Mode records are not written to
+  the session log, so sessions keep loading on hosts without custom-event
+  support. The plugin's `zod` runtime dependency is pinned to `4.6.6` to match
+  the storage-domain package. UI synchronization remains query-based: the chip
+  queries `/approval-mode` on mount and updates after its own switch. `lib/` is
+  rebuilt.
+
 ### Verified
 
-- `pnpm typecheck`, 201 tests, `pnpm build`, and a real
+- `pnpm typecheck`, 210 tests, `pnpm build`, and a real
   `evaluatePluginCompatibility` run from `@deepseek-ai/dsh-app-boot@0.3.0-rc.2`:
   the shipped declaration passes at runtime `0.3.0-rc.2`, three controls that
   pin the old rc exactly are rejected, and the same manifest is rejected at

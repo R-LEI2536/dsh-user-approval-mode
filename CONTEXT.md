@@ -23,6 +23,14 @@ No approvals required; every tool executes without prompt.
 **Off mode**:
 Plugin gate disengages entirely; DSH's default approval behavior is restored.
 
+**Mode storage**:
+The plugin-owned durable record of a session's selected ApprovalMode, kept in
+the optional `user_approval_mode` storage domain keyed by session id. The
+in-memory WeakMap is the live cache and the fallback when the storage service
+is absent or cannot open; a storage record determines the mode only when the
+process has no live value for that session. Mode storage never writes to the
+session log.
+
 **ToolFamily**:
 A tool's classification, combined with the active mode to decide approval. Four values: `edit`, `shell`, `readonly`, `other`.
 _Avoid_: "tool group", "tool category"
@@ -124,7 +132,7 @@ The DSH slot `settings.section` is occupied by this plugin. The page slot id is 
 
 ## DSH dependency line
 
-Peer ranges target the DSH `0.3.0-rc.2+` line (15 dsh peers, all `^0.3.0-rc.2`); devDependencies track the same line (pinned exactly to `0.3.0-rc.2` as of `0.17.0`). The `0.2.x` line is deliberately not carried: `^0.2.x` upper-bounds at `<0.3.0-0` and cannot reach `0.3.0`, and the old line is being retired, so a dual range would only preserve a line this plugin will not support. The judge is `semver.satisfies(runtime, range, { includePrerelease: true })`; the peer set was measured, not derived, with the real `evaluatePluginCompatibility` from `@deepseek-ai/dsh-app-boot@0.3.0-rc.2`: it passes at runtime `0.3.0-rc.2`, three controls that pin the old rc exactly are rejected there, and the shipped manifest is rejected at `0.2.2-rc.3`. `react` and `react-dom` follow the same decision: peer `^19.3.1`, dev `^19.3.1` / `@types/react ~19.3` / `@types/react-dom ~19.3`, because the `0.3.0` Web shell supplies React 19.3 and no longer 18. `cordis` and `schemastery` are the one place where dev pins and peers diverge: devDependencies pin the host's versions exactly (`4.2.0` / `3.20.0`, because every consumed `0.3.0-rc.2` package declares `@deepseek-ai/cordis: ~4.2.0`, and `@deepseek-ai/schemastery: ~3.20.0` wherever it declares one at all — `dsh-settings`), while peer ranges stay `>=4.0.5` / `>=3.18.5`; the compatibility gate only judges names matching `@deepseek-ai/dsh*`. This package is a **bundle** (`dsh.bundle.patch`), so a gate rejection skips the entire bundle rather than one row. `0.6.0` is the last release for the DSH `0.1.7` line and `0.8.0` the last for `0.2.0-rc.1`; neither older range admits the 0.2.1 line, so plugin and host must move together. The `^0.3.0-rc.2` floor excludes every `0.2.x` host — the trade accepted for a dependency line that only moves with the host.
+Peer ranges target the DSH `0.3.0-rc.2+` line (16 dsh peers, all `^0.3.0-rc.2`); devDependencies track the same line (pinned exactly to `0.3.0-rc.2` as of `0.17.0`). The `0.2.x` line is deliberately not carried: `^0.2.x` upper-bounds at `<0.3.0-0` and cannot reach `0.3.0`, and the old line is being retired, so a dual range would only preserve a line this plugin will not support. The judge is `semver.satisfies(runtime, range, { includePrerelease: true })`; the peer set was measured, not derived, with the real `evaluatePluginCompatibility` from `@deepseek-ai/dsh-app-boot@0.3.0-rc.2`: it passes at runtime `0.3.0-rc.2`, three controls that pin the old rc exactly are rejected there, and the shipped manifest is rejected at `0.2.2-rc.3`. `react` and `react-dom` follow the same decision: peer `^19.3.1`, dev `^19.3.1` / `@types/react ~19.3` / `@types/react-dom ~19.3`, because the `0.3.0` Web shell supplies React 19.3 and no longer 18. `cordis` and `schemastery` are the one place where dev pins and peers diverge: devDependencies pin the host's versions exactly (`4.2.0` / `3.20.0`, because every consumed `0.3.0-rc.2` package declares `@deepseek-ai/cordis: ~4.2.0`, and `@deepseek-ai/schemastery: ~3.20.0` wherever it declares one at all — `dsh-settings`), while peer ranges stay `>=4.0.5` / `>=3.18.5`; the compatibility gate only judges names matching `@deepseek-ai/dsh*`. This package is a **bundle** (`dsh.bundle.patch`), so a gate rejection skips the entire bundle rather than one row. `0.6.0` is the last release for the DSH `0.1.7` line and `0.8.0` the last for `0.2.0-rc.1`; neither older range admits the 0.2.1 line, so plugin and host must move together. The `^0.3.0-rc.2` floor excludes every `0.2.x` host — the trade accepted for a dependency line that only moves with the host.
 
 ## Distribution
 

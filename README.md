@@ -30,7 +30,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 - **PTC preset compatibility**: Under the `ptc` agent preset the model can call only `run_code`; the plugin classifies the top-level call by the program's code structure (pure `tools.*` programs, recognized pure computation, and recognized control flow / whitelisted methods pass to the sub-call gate, any other JS prompts under request/auto-edit, smart fast-allows recognized programs before the classifier and sends the rest), while every `tools.*` sub-call still passes the gate under its real tool name, with command/path/code summaries appended to the approval prompts
 - **Sandbox Integration**: Automatically adjusts sandbox policy when switching modes
 - **Session-Scoped**: Each session maintains its own approval mode
-- **In-Memory State**: Per-session mode stored in memory, resets to default on DSH restart
+- **Durable Session State**: Per-session mode stored in the optional `user_approval_mode` storage domain and restored after DSH restart when the host mounts `storageDomain`; falls back to the in-memory map when that service is absent or cannot open
 - **Slash Command**: Switch modes via `/approval-mode` command
 
 ## Approval Modes
@@ -118,58 +118,82 @@ change under `src/` — the Web UI keeps serving the previous bundle until you d
 
 ### Session Restart Behavior
 
-This plugin uses an **in-memory storage** approach to avoid compatibility issues with DSH session event types. As a result:
+The per-session approval mode is stored in the plugin-owned
+`user_approval_mode` storage domain (one record per session id), not in the
+session log. As a result:
 
-- ✅ **Sessions load successfully** after DSH restart (no compatibility issues)
-- ⚠️ **Approval mode resets to default** after DSH restart (backend WeakMap cleared)
-- ✅ **UI syncs from server** on browser refresh, reflecting actual mode
+- ✅ **Sessions load successfully** after DSH restart (no custom session event
+  is written)
+- ✅ **Approval mode is restored** after DSH restart when the host mounts the
+  optional `storageDomain` service (the base bundle mounts it by default)
+- ✅ **UI syncs from server** on browser refresh, reflecting the actual mode
 - ✅ **Approval mode persists** during the current session
+- ⚠️ **Fallback without storage**: if the host does not mount `storageDomain`,
+  or the domain cannot open, the plugin falls back to the in-memory WeakMap and
+  the mode resets to the default on restart
 
 **Why this design?**
-- DSH currently does not support custom event types in plugins
-- Writing custom events would cause `SessionFormatUnsupportedError` after restart
-- In-memory storage ensures sessions remain compatible across DSH versions
+- DSH does not support plugin-defined session event types; writing one would
+  cause `SessionFormatUnsupportedError` after restart
+- A storage domain is non-session, schema-validated, durable state, so it
+  survives restarts without changing the session format
+- The in-memory WeakMap remains the live cache and the fallback when the
+  optional service is absent
 
-**Workaround**:
-- Use the `/approval-mode` command to quickly switch modes after restart
-- Or use the Web UI selector to change modes
+**Notes**:
+- Sessions created before this change have no stored record; they use the
+  configured default until you switch modes
+- A stored record naming a mode this release does not know is ignored; the
+  configured default applies until the next switch
+- Restoring a mode reads the stored record only; the plugin does not re-run the
+  sandbox linkage on load. The sandbox mode written at switch time is part of
+  the session log and is restored by DSH itself
+- If storage is unavailable, use `/approval-mode` or the Web UI selector to
+  switch modes after restart, as before
 
 ### UI State Synchronization
 
-The Web UI state is managed independently and syncs from the server on refresh:
+The Web UI chip manages its own display and queries the server for the current
+mode when it mounts:
 
 - ✅ **UI updates immediately** when using the Web UI selector
-- ✅ **UI syncs from server** on browser refresh
-- ⚠️ **UI does not auto-update** when using the `/approval-mode` command
-- ⚠️ **UI shows stale value** if you switch modes via command (until refresh)
+- ✅ **UI syncs from server** on browser refresh (or when the chip mounts)
+- ⚠️ **UI does not auto-update** when the `/approval-mode` command is used
+  elsewhere
+- ⚠️ **UI shows a stale value** if another window or the command changes the
+  mode (until refresh or remount)
 
 **Workaround**:
 - Refresh the web page to sync the UI with the actual mode
 - Or simply use the Web UI selector instead of the command
 
 **Why this limitation?**
-- The UI manages its own state via React `useState` (in-memory approach)
-- Commands execute on the server, but don't emit events (to avoid compatibility issues)
-- Without events, there's no mechanism to notify the UI of changes
-- This is a **fundamental trade-off**: either use events (but sessions won't load), or use memory (but UI won't sync)
-- We chose memory storage to ensure sessions load successfully
+- The mode lives in a storage domain, not in the session event log;
+  `domain/changed` is emitted only inside the host process and is not pushed to
+  browsers
+- The plugin does not register a custom session event and has no push channel
+  for approval-mode changes, so a command or another window has no way to
+  notify this chip
+- Persistence and UI synchronization are separate concerns: the storage domain
+  fixes the former, while the latter still needs a notification mechanism
 
 **Future improvement**:
-- Waiting for DSH upstream to provide official support for custom event types
-- Or provide a mechanism for plugins to emit ignorable events
-- Once supported, this plugin can migrate to event-driven approach and achieve full UI synchronization
+- Wait for DSH upstream to provide custom or ignorable session events, or a
+  plugin push channel (for example the Remote/Typert path)
+- Once available, the chip can subscribe and update without a refresh; the
+  storage domain already handles persistence
 
-For technical details, see [`docs/2026-08-20-plugin-event-compatibility-issue.md`](docs/lessons-learned/2026-08-20-plugin-event-compatibility-issue.md).
+For the historical analysis, see [`docs/2026-08-20-plugin-event-compatibility-issue.md`](docs/2026-08-20-plugin-event-compatibility-issue.md).
 
 ### DSH Version Compatibility
 
 **v0.17.0+ requires DSH ≥ 0.3.0-rc.2**:
 
 This is the first release on the `0.3.0` line, and the only one — the `0.2.x`
-line is no longer admitted. The fifteen `@deepseek-ai/dsh-*` devDependencies
+line is no longer admitted. The sixteen `@deepseek-ai/dsh-*` devDependencies
 are pinned exactly to `0.3.0-rc.2`; the `@deepseek-ai/cordis` and
 `@deepseek-ai/schemastery` dev pins follow the host to `4.2.0` / `3.20.0`; and
-the fifteen **peer ranges move to `^0.3.0-rc.2`**. A `^0.2.x` range cannot
+the sixteen **peer ranges are on `^0.3.0-rc.2`**. A `^0.2.x` range cannot
 reach `0.3.0` (its upper bound is `<0.3.0-0`), and with the old line being
 retired there is nothing left to keep it installable for. `react` and
 `react-dom` follow the same decision and become **`^19.3.1`**: the `0.3.0`
@@ -192,8 +216,14 @@ knowing:
   moved. It was computed with the real `evaluatePluginCompatibility` from
   `@deepseek-ai/dsh-app-boot@0.3.0-rc.2`.
 
+The new durable mode store adds a sixteenth DSH peer,
+`@deepseek-ai/dsh-storage-domain`: the plugin opens the optional
+`user_approval_mode` domain and falls back to memory when the service is
+absent. The plugin's `zod` runtime dependency is pinned to `4.6.6` to match
+that package.
+
 0.17.0 keeps everything from 0.15.0–0.16.1 and is verified statically
-(`pnpm typecheck`, 199 tests, `pnpm build`, and the gate) against the real
+(`pnpm typecheck`, 210 tests, `pnpm build`, and the gate) against the real
 `0.3.0-rc.2` types. Live verification (install gate, cold start, Web UI, and
 `/client` resolution in the real module loader) is **deferred to the
 host-upgrade round** — the local host still runs `0.2.2-rc.3` and its Node
@@ -976,8 +1006,11 @@ what to do after a rejection.
 5. **Mode Check**: Evaluates current approval mode
 6. **Decision**: Returns `{ kind: 'ask' }` for tools requiring approval, or allows execution. A PTC sub-call's ask reason carries an argument summary; a top-level `run_code` ask carries a code summary
 7. **Sandbox Sync**: Automatically adjusts sandbox policy when switching modes
-8. **State Storage**: Approval mode stored in-memory (WeakMap), resets on DSH restart
-9. **UI Synchronization**: Web UI chip manages state via React, syncs from server on refresh
+8. **State Storage**: Approval mode stored in the optional `user_approval_mode`
+   storage domain (WeakMap as live cache and fallback); restored on DSH restart
+   when `storageDomain` is mounted
+9. **UI Synchronization**: Web UI chip queries the server on mount and updates
+   after its own switch; changes made elsewhere require a refresh
 
 ## Dependencies
 
@@ -987,18 +1020,21 @@ what to do after a rejection.
 - `@deepseek-ai/dsh-sandbox-policy`: Sandbox policy management
 - `@deepseek-ai/dsh-session`: Session management
 - `@deepseek-ai/dsh-settings`: Settings integration
+- `@deepseek-ai/dsh-storage-domain`: Durable storage domain for per-session approval modes
 - `@deepseek-ai/dsh-commands`: Command registration
-- `@deepseek-ai/dsh-session-projection`: Session projection for UI
+- `@deepseek-ai/dsh-permission-presets`: Permission preset integration
 - `@deepseek-ai/dsh-api-remotes`: Client RPC
-- `@deepseek-ai/dsh-client-runtime`: Client context and runtime services
 - `@deepseek-ai/dsh-client-locale`: Locale registry
 - `@deepseek-ai/dsh-client-ui-conversation`: Composer slot (`conversation.input.left`)
+- `@deepseek-ai/dsh-client-ui-renderer`: Client renderer type augmentation
+- `@deepseek-ai/dsh-client-ui-session`: Client session type augmentation
 - `@deepseek-ai/dsh-client-ui-settings`: Settings slot (`settings.section`) + configuration forms (`configForms`)
 - `@deepseek-ai/dsh-client-ui-primitives`: Button / Input / Menu primitives
 - `@deepseek-ai/dsh-client-ui-slots`: Slot registry
 - `@deepseek-ai/schemastery`: Configuration schema validation
 - `acorn`: JavaScript parser backing the PTC `run_code` code-structure gate
-- `react`: UI rendering
+- `zod`: Schema validation for the approval-mode storage domain
+- `react` / `react-dom`: UI rendering
 - `dsh-tool-list-dir`: Recommended read-only directory browsing tool
 
 ## Related Projects

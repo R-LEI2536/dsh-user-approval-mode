@@ -141,14 +141,14 @@ export interface VolatileConfig {
 }
 export declare const Config: Schema<Config, VolatileConfig>;
 /**
- * Get the approval mode for a session from memory.
+ * Get the approval mode for a session from the live in-memory cache.
  * @param session - The session to query.
  * @param defaultMode - The default mode to return if the session never switched.
  * @returns The session's mode, or defaultMode if not set.
  */
 export declare function getApprovalMode(session: Session, defaultMode: ApprovalMode): ApprovalMode;
 /**
- * Set the approval mode for a session in memory.
+ * Set the approval mode for a session in the live in-memory cache.
  * @param session - The session to update.
  * @param mode - The mode to set.
  */

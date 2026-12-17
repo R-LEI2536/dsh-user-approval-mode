@@ -28,7 +28,7 @@
 - **PTC preset 兼容**：agent preset 选 `ptc` 时模型只能直调 `run_code`；插件先按程序代码结构裁决顶层调用（纯 `tools.*` 程序、受识别的纯运算/控制流/白名单方法放行交给子调用闸门，其余 JS 在 request/auto-edit 下弹窗、smart 先快放被识别的程序、其余送分类器），程序内每个 `tools.*` 子调用仍按真实工具名逐个过闸，弹窗里附上代码/命令/路径摘要
 - **沙箱集成**：切换模式时自动调整沙箱策略
 - **会话级别**：每个会话维护独立的审批模式
-- **内存状态**：会话级审批模式存储在内存中，重启后恢复默认
+- **持久化会话状态**：会话级审批模式存储在可选的 `user_approval_mode` 存储域中，宿主挂载 `storageDomain` 时 DSH 重启后恢复；服务缺失或无法打开时回退到内存
 - **斜杠命令**：通过 `/approval-mode` 命令切换模式
 
 ## 审批模式
@@ -144,21 +144,31 @@ dsh plugin --profile web add /path/to/dsh-user-approval
 
 ### 会话重启行为
 
-本插件使用**内存存储方案**来避免 DSH 会话事件类型的兼容性问题。因此：
+会话级审批模式保存在插件自有的 `user_approval_mode` 存储域中（每个会话 id
+一条记录），不写入会话日志。因此：
 
-- ✅ **会话加载成功**：DSH 重启后会话可以正常加载（无兼容性问题）
-- ⚠️ **审批模式恢复默认**：DSH 重启后（后端 WeakMap 清空），审批模式恢复为默认值
+- ✅ **会话加载成功**：DSH 重启后会话可以正常加载（不写入自定义会话事件）
+- ✅ **审批模式恢复**：宿主挂载可选的 `storageDomain` 服务时（base bundle
+  默认挂载），DSH 重启后模式恢复
 - ✅ **UI 从服务器同步**：浏览器刷新时，UI 会从服务器获取当前模式
 - ✅ **当前会话有效**：审批模式在当前会话期间保持
+- ⚠️ **无存储时回退**：宿主未挂载 `storageDomain`，或存储域打开失败时，插件
+  回退到内存 WeakMap，重启后模式恢复默认
 
 **为什么这样设计？**
-- DSH 目前不支持插件自定义事件类型
-- 写入自定义事件会导致重启后出现 `SessionFormatUnsupportedError`
-- 内存存储确保会话在各个 DSH 版本间保持兼容
+- DSH 不支持插件自定义会话事件类型；写入自定义事件会导致重启后出现
+  `SessionFormatUnsupportedError`
+- 存储域是不进入会话日志的、带 schema 校验的持久化状态，因此能在不改会话格式
+  的前提下跨重启保留
+- 内存 WeakMap 仍是运行期缓存，也是可选服务缺失时的回退
 
-**解决方法**：
-- 重启后使用 `/approval-mode` 命令快速切换模式
-- 或使用 Web UI 选择器切换模式
+**说明**：
+- 升级前创建的会话没有存储记录，切换模式前使用配置的默认值
+- 存储记录里的模式名如果本版本不认识，会被忽略；下一次切换前使用配置的默认值
+- 恢复只读取存储的模式记录，不会重新执行沙箱联动；切换模式时写入的沙箱模式在
+  会话日志里，由 DSH 自己恢复
+- 存储不可用时，重启后仍需用 `/approval-mode` 或 Web UI 选择器切换模式（与之前
+  一样）
 
 ### DSH 版本兼容
 
@@ -179,40 +189,42 @@ dsh plugin --profile web add /path/to/dsh-user-approval
 
 ### UI 状态同步
 
-Web UI 状态独立管理，刷新时从服务器同步：
+Web UI 芯片自己管理显示，并在挂载时向服务器查询当前模式：
 
 - ✅ **UI 立即更新**：使用 Web UI 选择器时立即更新显示
-- ✅ **UI 从服务器同步**：浏览器刷新时从服务器获取当前模式
-- ⚠️ **UI 不同步命令**：使用 `/approval-mode` 命令时 UI 不会自动更新
-- ⚠️ **UI 显示旧值**：通过命令切换模式后，UI 显示旧值（需刷新）
+- ✅ **UI 从服务器同步**：浏览器刷新（或芯片挂载）时从服务器获取当前模式
+- ⚠️ **UI 不同步命令**：在别处使用 `/approval-mode` 命令时 UI 不会自动更新
+- ⚠️ **UI 显示旧值**：其他窗口或命令切换模式后，UI 显示旧值（需刷新或重新挂载）
 
 **解决方法**：
 - 刷新网页以同步 UI 和实际模式
 - 或直接使用 Web UI 选择器，而不是命令
 
 **为什么有这个限制？**
-- UI 通过 React `useState` 独立管理状态（内存方案）
-- 命令在服务端执行，但不产生事件（避免兼容性问题）
-- 没有事件，就没有机制通知 UI 状态变化
-- 这是一个**根本性的权衡**：要么使用事件（但会话无法加载），要么使用内存（但 UI 不同步）
-- 我们选择了内存方案，确保会话可以正常加载
+- 模式保存在存储域中，不写入会话日志；`domain/changed` 只在宿主进程内发出，
+  不会推送到浏览器
+- 插件没有注册自定义会话事件，也没有审批模式变更的推送通道，因此命令或其他窗口
+  无法通知这个芯片
+- 持久化和 UI 同步是两件事：存储域解决了前者，后者仍需要通知机制
 
 **未来改进**：
-- 等待 DSH 上游提供插件自定义事件类型的官方支持
-- 或提供机制让插件发出可忽略的事件（ignorable events）
-- 一旦支持，本插件可以迁移到事件驱动方案，实现完整的 UI 同步
+- 等待 DSH 上游提供自定义/可忽略会话事件，或插件推送通道（例如 Remote/Typert
+  路径）
+- 一旦支持，芯片可以订阅并免刷新更新；持久化已经由存储域解决
 
 ### DSH 版本兼容性
 
 **v0.17.0+ 要求 DSH ≥ 0.3.0-rc.2**：
 
-本版是 `0.3.0` 线的第一版，也是唯一一版——`0.2.x` 线不再接纳。15 条 `@deepseek-ai/dsh-*` devDependencies 精确钉到 `0.3.0-rc.2`；`@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 dev 钉跟着宿主走到 `4.2.0` / `3.20.0`；15 条 **peer 范围改为 `^0.3.0-rc.2`**。`^0.2.x` 到不了 `0.3.0`（上界是 `<0.3.0-0`），而旧线本来就要停用，没有理由再为它保留可安装性。`react` 与 `react-dom` 出于同一判断收为 **`^19.3.1`**：`0.3.0` 外壳提供 React 19.3，不再提供 18。三点需要知道：
+本版是 `0.3.0` 线的第一版，也是唯一一版——`0.2.x` 线不再接纳。16 条 `@deepseek-ai/dsh-*` devDependencies 精确钉到 `0.3.0-rc.2`；`@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 dev 钉跟着宿主走到 `4.2.0` / `3.20.0`；16 条 **peer 范围都在 `^0.3.0-rc.2`**。`^0.2.x` 到不了 `0.3.0`（上界是 `<0.3.0-0`），而旧线本来就要停用，没有理由再为它保留可安装性。`react` 与 `react-dom` 出于同一判断收为 **`^19.3.1`**：`0.3.0` 外壳提供 React 19.3，不再提供 18。三点需要知道：
 
 - **两个 client 包的 import 已迁到 `/client` 子路径。** `ui-primitives` 与 `ui-slots` 在 `0.3.0` 里是动态插件包，包根是空的 Host 入口；值、类型与模块增补现在都来自 `@deepseek-ai/dsh-client-ui-primitives/client` 与 `@deepseek-ai/dsh-client-ui-slots/client`。构建后的产物 require 的是子路径，`tsdown.config.ts` 也把两个子路径列为 external。
 - **组件代码没有变化。** `src/` 没有用到任何 React 19 被移除的写法（`ReactDOM.render`、`findDOMNode`、`defaultProps`、`propTypes`、无初值的 `useRef`），产物里 `react`、`react-dom` 与 `react/jsx-runtime` 仍是 external。
 - **门禁是实算的，不是推出来的。** 现役声明在运行时 `0.3.0-rc.2` 上通过；把旧 rc 精确钉死的对照清单被拒，同一份声明在 `0.2.2-rc.3` 上也被拒——因为下限已经抬走。计算用的是 `@deepseek-ai/dsh-app-boot@0.3.0-rc.2` 自带的真实 `evaluatePluginCompatibility`。
 
-0.17.0 保留了 0.15.0–0.16.1 的全部内容，并按静态验证交付（`pnpm typecheck`、199 个测试、`pnpm build`，以及兼容门实算），面对真实的 `0.3.0-rc.2` 类型。**实机验证（安装门、冷启动、Web UI，以及 `/client` 在真实模块加载器里的解析）推迟到宿主升级那一轮**——本机宿主仍为 `0.2.2-rc.3`，且 Node（`24.18.0`）低于 `0.3.0` 的下限（`^24.22.3 || >=26.13.1`）；清单见 [`docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md`](docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md)。
+新的持久化模式存储增加了第 16 条 DSH peer：`@deepseek-ai/dsh-storage-domain`。插件打开可选的 `user_approval_mode` 域，服务缺失时回退到内存；插件的 `zod` 运行时依赖钉到 `4.6.6`，与该包一致。
+
+0.17.0 保留了 0.15.0–0.16.1 的全部内容，并按静态验证交付（`pnpm typecheck`、210 个测试、`pnpm build`，以及兼容门实算），面对真实的 `0.3.0-rc.2` 类型。**实机验证（安装门、冷启动、Web UI，以及 `/client` 在真实模块加载器里的解析）推迟到宿主升级那一轮**——本机宿主仍为 `0.2.2-rc.3`，且 Node（`24.18.0`）低于 `0.3.0` 的下限（`^24.22.3 || >=26.13.1`）；清单见 [`docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md`](docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md)。
 
 **v0.15.0+ 要求 DSH ≥ 0.2.1-rc.2（按 0.2.2-rc.3 验证）**：
 
@@ -659,8 +671,10 @@ patch 逐字重复同一份名单——装 bundle 与手动 insert 的行为一�
 5. **模式检查**：评估当前审批模式
 6. **决策**：对需要审批的工具返回 `{ kind: 'ask' }`，或允许执行。PTC 子调用的 ask reason 末尾追加参数摘要；顶层 `run_code` 的 ask 追加代码摘要
 7. **沙箱同步**：切换模式时自动调整沙箱策略
-8. **状态存储**：审批模式使用内存存储（WeakMap），DSH 重启后恢复默认
-9. **UI同步**：Web UI 芯片通过 React 管理状态，刷新时从服务器同步
+8. **状态存储**：审批模式保存在可选的 `user_approval_mode` 存储域中（WeakMap
+   作为运行期缓存与回退）；宿主挂载 `storageDomain` 时 DSH 重启后恢复
+9. **UI 同步**：Web UI 芯片在挂载时向服务器查询，自己切换后立即更新；其他窗口
+   或命令的变更需要刷新才能显示
 
 ## 依赖
 
@@ -670,10 +684,21 @@ patch 逐字重复同一份名单——装 bundle 与手动 insert 的行为一�
 - `@deepseek-ai/dsh-sandbox-policy`：沙箱策略管理
 - `@deepseek-ai/dsh-session`：会话管理
 - `@deepseek-ai/dsh-settings`：设置集成
+- `@deepseek-ai/dsh-storage-domain`：审批模式的持久化存储域
 - `@deepseek-ai/dsh-commands`：命令注册
-- `@deepseek-ai/dsh-session-projection`：会话投影（用于 UI）
+- `@deepseek-ai/dsh-permission-presets`：权限预设集成
+- `@deepseek-ai/dsh-api-remotes`：客户端 RPC
+- `@deepseek-ai/dsh-client-locale`：语言包注册
+- `@deepseek-ai/dsh-client-ui-conversation`：输入框插槽（`conversation.input.left`）
+- `@deepseek-ai/dsh-client-ui-renderer`：客户端渲染器类型增补
+- `@deepseek-ai/dsh-client-ui-session`：客户端会话类型增补
+- `@deepseek-ai/dsh-client-ui-settings`：设置插槽（`settings.section`）与配置表单（`configForms`）
+- `@deepseek-ai/dsh-client-ui-primitives`：Button / Input / Menu 基础组件
+- `@deepseek-ai/dsh-client-ui-slots`：插槽注册表
 - `@deepseek-ai/schemastery`：配置 schema 验证
 - `acorn`：PTC `run_code` 代码结构闸门的 JS 解析器
+- `zod`：审批模式存储域的 schema 验证
+- `react` / `react-dom`：UI 渲染
 - `dsh-tool-list-dir`：推荐的只读目录浏览工具
 
 ## 相关项目
