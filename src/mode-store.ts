@@ -63,6 +63,18 @@ export interface ApprovalModeStore {
    * @returns resolution after the backend acknowledged durability.
    */
   write(sessionId: string, mode: string): Promise<void>
+  /**
+   * Snapshot the session ids currently holding a stored mode.
+   * @returns stored ids; empty when storage is unavailable or the snapshot fails.
+   */
+  keys(): Promise<readonly string[]>
+  /**
+   * Delete stored modes for the given session ids. No-op when storage is
+   * unavailable or `sessionIds` is empty.
+   * @param sessionIds - session ids whose records should be removed.
+   * @returns number of deleted records.
+   */
+  deleteMany(sessionIds: readonly string[]): Promise<number>
 }
 
 /**
@@ -152,6 +164,24 @@ export function createApprovalModeStore(ctx: Context): ApprovalModeStore {
       const current = domain
       if (current === undefined) return
       await current.table('modes').put(sessionId as SessionId, { mode })
+    },
+    async keys() {
+      await ready
+      const current = domain
+      if (current === undefined) return []
+      try {
+        return [...current.table('modes').keys()]
+      } catch (error) {
+        ctx.logger.warn(`dsh-user-approval-mode: failed to snapshot mode storage: ${String(error)}`)
+        return []
+      }
+    },
+    async deleteMany(sessionIds) {
+      if (sessionIds.length === 0) return 0
+      await ready
+      const current = domain
+      if (current === undefined) return 0
+      return current.table('modes').deleteMany(sessionIds as SessionId[])
     },
   }
 }

@@ -44,6 +44,18 @@ export interface ApprovalModeStore {
      * @returns resolution after the backend acknowledged durability.
      */
     write(sessionId: string, mode: string): Promise<void>;
+    /**
+     * Snapshot the session ids currently holding a stored mode.
+     * @returns stored ids; empty when storage is unavailable or the snapshot fails.
+     */
+    keys(): Promise<readonly string[]>;
+    /**
+     * Delete stored modes for the given session ids. No-op when storage is
+     * unavailable or `sessionIds` is empty.
+     * @param sessionIds - session ids whose records should be removed.
+     * @returns number of deleted records.
+     */
+    deleteMany(sessionIds: readonly string[]): Promise<number>;
 }
 /**
  * Create the optional storage-backed mode store.

@@ -28,7 +28,7 @@
 - **PTC preset 兼容**：agent preset 选 `ptc` 时模型只能直调 `run_code`；插件先按程序代码结构裁决顶层调用（纯 `tools.*` 程序、受识别的纯运算/控制流/白名单方法放行交给子调用闸门，其余 JS 在 request/auto-edit 下弹窗、smart 先快放被识别的程序、其余送分类器），程序内每个 `tools.*` 子调用仍按真实工具名逐个过闸，弹窗里附上代码/命令/路径摘要
 - **沙箱集成**：切换模式时自动调整沙箱策略
 - **会话级别**：每个会话维护独立的审批模式
-- **持久化会话状态**：会话级审批模式存储在可选的 `user_approval_mode` 存储域中，宿主挂载 `storageDomain` 时 DSH 重启后恢复；服务缺失或无法打开时回退到内存
+- **持久化会话状态**：会话级审批模式存储在可选的 `user_approval_mode` 存储域中，宿主挂载 `storageDomain` 时 DSH 重启后恢复；服务缺失或无法打开时回退到内存。激活时还会在后台清理已不存在会话的模式记录
 - **斜杠命令**：通过 `/approval-mode` 命令切换模式
 
 ## 审批模式
@@ -152,6 +152,8 @@ dsh plugin --profile web add /path/to/dsh-user-approval
   默认挂载），DSH 重启后模式恢复
 - ✅ **UI 从服务器同步**：浏览器刷新时，UI 会从服务器获取当前模式
 - ✅ **当前会话有效**：审批模式在当前会话期间保持
+- ✅ **清理残留记录**：插件激活时先拍下模式记录 key 的快照，再取 `sessionPersistence.list()` 的 header id 与 `sessions.list()` 的 id 的并集，只删除两边都没有的 key。归档会话、从工作区移除但日志仍存在的会话会保留
+- ⚠️ **不确定时跳过清理**：`sessionPersistence` 或 `sessions` 未挂载、`sessionPersistence.list()` 失败、或存储域未打开时，不删除任何记录；删除失败只记日志，启动继续
 - ⚠️ **无存储时回退**：宿主未挂载 `storageDomain`，或存储域打开失败时，插件
   回退到内存 WeakMap，重启后模式恢复默认
 
@@ -169,6 +171,9 @@ dsh plugin --profile web add /path/to/dsh-user-approval
   会话日志里，由 DSH 自己恢复
 - 存储不可用时，重启后仍需用 `/approval-mode` 或 Web UI 选择器切换模式（与之前
   一样）
+- 残留模式清理在存储域打开、两个会话服务都可用后于后台执行一次，不阻塞插件启动
+  或工具闸门；它不以 `session/disposed` 作为删除信号，该事件只表示会话从内存中
+  释放
 
 ### DSH 版本兼容
 
@@ -216,15 +221,15 @@ Web UI 芯片自己管理显示，并在挂载时向服务器查询当前模式�
 
 **v0.17.0+ 要求 DSH ≥ 0.3.0-rc.2**：
 
-本版是 `0.3.0` 线的第一版，也是唯一一版——`0.2.x` 线不再接纳。16 条 `@deepseek-ai/dsh-*` devDependencies 精确钉到 `0.3.0-rc.2`；`@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 dev 钉跟着宿主走到 `4.2.0` / `3.20.0`；16 条 **peer 范围都在 `^0.3.0-rc.2`**。`^0.2.x` 到不了 `0.3.0`（上界是 `<0.3.0-0`），而旧线本来就要停用，没有理由再为它保留可安装性。`react` 与 `react-dom` 出于同一判断收为 **`^19.3.1`**：`0.3.0` 外壳提供 React 19.3，不再提供 18。三点需要知道：
+本版是 `0.3.0` 线的第一版，也是唯一一版——`0.2.x` 线不再接纳。17 条 `@deepseek-ai/dsh-*` devDependencies 精确钉到 `0.3.0-rc.2`；`@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 dev 钉跟着宿主走到 `4.2.0` / `3.20.0`；17 条 **peer 范围都在 `^0.3.0-rc.2`**。`^0.2.x` 到不了 `0.3.0`（上界是 `<0.3.0-0`），而旧线本来就要停用，没有理由再为它保留可安装性。`react` 与 `react-dom` 出于同一判断收为 **`^19.3.1`**：`0.3.0` 外壳提供 React 19.3，不再提供 18。三点需要知道：
 
 - **两个 client 包的 import 已迁到 `/client` 子路径。** `ui-primitives` 与 `ui-slots` 在 `0.3.0` 里是动态插件包，包根是空的 Host 入口；值、类型与模块增补现在都来自 `@deepseek-ai/dsh-client-ui-primitives/client` 与 `@deepseek-ai/dsh-client-ui-slots/client`。构建后的产物 require 的是子路径，`tsdown.config.ts` 也把两个子路径列为 external。
 - **组件代码没有变化。** `src/` 没有用到任何 React 19 被移除的写法（`ReactDOM.render`、`findDOMNode`、`defaultProps`、`propTypes`、无初值的 `useRef`），产物里 `react`、`react-dom` 与 `react/jsx-runtime` 仍是 external。
 - **门禁是实算的，不是推出来的。** 现役声明在运行时 `0.3.0-rc.2` 上通过；把旧 rc 精确钉死的对照清单被拒，同一份声明在 `0.2.2-rc.3` 上也被拒——因为下限已经抬走。计算用的是 `@deepseek-ai/dsh-app-boot@0.3.0-rc.2` 自带的真实 `evaluatePluginCompatibility`。
 
-新的持久化模式存储增加了第 16 条 DSH peer：`@deepseek-ai/dsh-storage-domain`。插件打开可选的 `user_approval_mode` 域，服务缺失时回退到内存；插件的 `zod` 运行时依赖钉到 `4.6.6`，与该包一致。
+持久化模式存储与残留清理增加了第 17 条 DSH peer：`@deepseek-ai/dsh-session-persistence`（peer `^0.3.0-rc.2`）。它的 `SessionPersistence` 服务提供残留清理所需的持久化会话列表；`@deepseek-ai/dsh-storage-domain` 仍提供可选的 `user_approval_mode` 域。清理会保留归档会话以及从工作区移除但日志仍存在的会话；服务、列表或存储域不可用时不删除。插件的 `zod` 运行时依赖仍钉到 `4.6.6`，与 storage-domain 包一致。
 
-0.17.0 保留了 0.15.0–0.16.1 的全部内容，并按静态验证交付（`pnpm typecheck`、210 个测试、`pnpm build`，以及兼容门实算），面对真实的 `0.3.0-rc.2` 类型。**实机验证（安装门、冷启动、Web UI，以及 `/client` 在真实模块加载器里的解析）推迟到宿主升级那一轮**——本机宿主仍为 `0.2.2-rc.3`，且 Node（`24.18.0`）低于 `0.3.0` 的下限（`^24.22.3 || >=26.13.1`）；清单见 [`docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md`](docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md)。
+0.17.0 保留了 0.15.0–0.16.1 的全部内容，并按静态验证交付（`pnpm typecheck`、222 个测试、`pnpm build`，以及兼容门实算），面对真实的 `0.3.0-rc.2` 类型。**实机验证（安装门、冷启动、Web UI，以及 `/client` 在真实模块加载器里的解析）推迟到宿主升级那一轮**——本机宿主仍为 `0.2.2-rc.3`，且 Node（`24.18.0`）低于 `0.3.0` 的下限（`^24.22.3 || >=26.13.1`）；清单见 [`docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md`](docs/2026-12-15-dsh-v0-3-0-rc-2-compatibility-audit.md)。
 
 **v0.15.0+ 要求 DSH ≥ 0.2.1-rc.2（按 0.2.2-rc.3 验证）**：
 
@@ -672,7 +677,8 @@ patch 逐字重复同一份名单——装 bundle 与手动 insert 的行为一�
 6. **决策**：对需要审批的工具返回 `{ kind: 'ask' }`，或允许执行。PTC 子调用的 ask reason 末尾追加参数摘要；顶层 `run_code` 的 ask 追加代码摘要
 7. **沙箱同步**：切换模式时自动调整沙箱策略
 8. **状态存储**：审批模式保存在可选的 `user_approval_mode` 存储域中（WeakMap
-   作为运行期缓存与回退）；宿主挂载 `storageDomain` 时 DSH 重启后恢复
+   作为运行期缓存与回退）；宿主挂载 `storageDomain` 时 DSH 重启后恢复。插件
+   激活时会在后台清理两边会话列表都不存在的残留记录
 9. **UI 同步**：Web UI 芯片在挂载时向服务器查询，自己切换后立即更新；其他窗口
    或命令的变更需要刷新才能显示
 
@@ -683,6 +689,7 @@ patch 逐字重复同一份名单——装 bundle 与手动 insert 的行为一�
 - `@deepseek-ai/dsh-sandbox`：沙箱模式类型
 - `@deepseek-ai/dsh-sandbox-policy`：沙箱策略管理
 - `@deepseek-ai/dsh-session`：会话管理
+- `@deepseek-ai/dsh-session-persistence`：残留清理所需的持久化会话列表
 - `@deepseek-ai/dsh-settings`：设置集成
 - `@deepseek-ai/dsh-storage-domain`：审批模式的持久化存储域
 - `@deepseek-ai/dsh-commands`：命令注册

@@ -30,7 +30,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release notes.
 - **PTC preset compatibility**: Under the `ptc` agent preset the model can call only `run_code`; the plugin classifies the top-level call by the program's code structure (pure `tools.*` programs, recognized pure computation, and recognized control flow / whitelisted methods pass to the sub-call gate, any other JS prompts under request/auto-edit, smart fast-allows recognized programs before the classifier and sends the rest), while every `tools.*` sub-call still passes the gate under its real tool name, with command/path/code summaries appended to the approval prompts
 - **Sandbox Integration**: Automatically adjusts sandbox policy when switching modes
 - **Session-Scoped**: Each session maintains its own approval mode
-- **Durable Session State**: Per-session mode stored in the optional `user_approval_mode` storage domain and restored after DSH restart when the host mounts `storageDomain`; falls back to the in-memory map when that service is absent or cannot open
+- **Durable Session State**: Per-session mode stored in the optional `user_approval_mode` storage domain and restored after DSH restart when the host mounts `storageDomain`; falls back to the in-memory map when that service is absent or cannot open. Records left by sessions that no longer exist are pruned in the background on activation
 - **Slash Command**: Switch modes via `/approval-mode` command
 
 ## Approval Modes
@@ -128,6 +128,15 @@ session log. As a result:
   optional `storageDomain` service (the base bundle mounts it by default)
 - ✅ **UI syncs from server** on browser refresh, reflecting the actual mode
 - ✅ **Approval mode persists** during the current session
+- ✅ **Stale records are cleaned up**: on activation the plugin snapshots the
+  stored mode keys, compares them with the union of `sessionPersistence.list()`
+  headers and `sessions.list()` ids, and deletes only keys absent from both.
+  Archived sessions and workspace-removed sessions stay kept while their logs
+  exist
+- ⚠️ **Cleanup skips when unsure**: if `sessionPersistence` or `sessions` is
+  not mounted, `sessionPersistence.list()` fails, or the storage domain is not
+  open, no record is deleted; a deletion failure is logged and startup
+  continues
 - ⚠️ **Fallback without storage**: if the host does not mount `storageDomain`,
   or the domain cannot open, the plugin falls back to the in-memory WeakMap and
   the mode resets to the default on restart
@@ -150,6 +159,10 @@ session log. As a result:
   the session log and is restored by DSH itself
 - If storage is unavailable, use `/approval-mode` or the Web UI selector to
   switch modes after restart, as before
+- Stale-mode cleanup runs once in the background after the mode domain opens
+  and both session services are available. It does not block plugin startup or
+  the tool gate, and it never treats `session/disposed` as a deletion signal:
+  that event only releases a session from memory
 
 ### UI State Synchronization
 
@@ -190,10 +203,10 @@ For the historical analysis, see [`docs/2026-08-20-plugin-event-compatibility-is
 **v0.17.0+ requires DSH ≥ 0.3.0-rc.2**:
 
 This is the first release on the `0.3.0` line, and the only one — the `0.2.x`
-line is no longer admitted. The sixteen `@deepseek-ai/dsh-*` devDependencies
+line is no longer admitted. The seventeen `@deepseek-ai/dsh-*` devDependencies
 are pinned exactly to `0.3.0-rc.2`; the `@deepseek-ai/cordis` and
 `@deepseek-ai/schemastery` dev pins follow the host to `4.2.0` / `3.20.0`; and
-the sixteen **peer ranges are on `^0.3.0-rc.2`**. A `^0.2.x` range cannot
+the seventeen **peer ranges are on `^0.3.0-rc.2`**. A `^0.2.x` range cannot
 reach `0.3.0` (its upper bound is `<0.3.0-0`), and with the old line being
 retired there is nothing left to keep it installable for. `react` and
 `react-dom` follow the same decision and become **`^19.3.1`**: the `0.3.0`
@@ -216,14 +229,18 @@ knowing:
   moved. It was computed with the real `evaluatePluginCompatibility` from
   `@deepseek-ai/dsh-app-boot@0.3.0-rc.2`.
 
-The new durable mode store adds a sixteenth DSH peer,
-`@deepseek-ai/dsh-storage-domain`: the plugin opens the optional
-`user_approval_mode` domain and falls back to memory when the service is
-absent. The plugin's `zod` runtime dependency is pinned to `4.6.6` to match
-that package.
+The durable mode store adds a seventeenth DSH peer,
+`@deepseek-ai/dsh-session-persistence` (peer `^0.3.0-rc.2`): its
+`SessionPersistence` service supplies the durable session listing for
+stale-mode cleanup, while `@deepseek-ai/dsh-storage-domain` remains the service
+behind the optional `user_approval_mode` domain. Stale-record cleanup keeps
+archived and workspace-removed sessions whose logs still exist, and skips
+deletion when the services, the listing, or the storage domain are unavailable.
+The plugin's `zod` runtime dependency is pinned to `4.6.6` to match the
+storage-domain package.
 
 0.17.0 keeps everything from 0.15.0–0.16.1 and is verified statically
-(`pnpm typecheck`, 210 tests, `pnpm build`, and the gate) against the real
+(`pnpm typecheck`, 222 tests, `pnpm build`, and the gate) against the real
 `0.3.0-rc.2` types. Live verification (install gate, cold start, Web UI, and
 `/client` resolution in the real module loader) is **deferred to the
 host-upgrade round** — the local host still runs `0.2.2-rc.3` and its Node
@@ -1008,7 +1025,9 @@ what to do after a rejection.
 7. **Sandbox Sync**: Automatically adjusts sandbox policy when switching modes
 8. **State Storage**: Approval mode stored in the optional `user_approval_mode`
    storage domain (WeakMap as live cache and fallback); restored on DSH restart
-   when `storageDomain` is mounted
+   when `storageDomain` is mounted. On activation, stale records whose session
+   is absent from both `sessionPersistence.list()` and `sessions.list()` are
+   pruned in the background
 9. **UI Synchronization**: Web UI chip queries the server on mount and updates
    after its own switch; changes made elsewhere require a refresh
 
@@ -1019,6 +1038,7 @@ what to do after a rejection.
 - `@deepseek-ai/dsh-sandbox`: Sandbox mode types
 - `@deepseek-ai/dsh-sandbox-policy`: Sandbox policy management
 - `@deepseek-ai/dsh-session`: Session management
+- `@deepseek-ai/dsh-session-persistence`: Durable session listing for stale-mode cleanup
 - `@deepseek-ai/dsh-settings`: Settings integration
 - `@deepseek-ai/dsh-storage-domain`: Durable storage domain for per-session approval modes
 - `@deepseek-ai/dsh-commands`: Command registration

@@ -10,10 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The dependency line moves to DSH `0.3.0-rc.2`, and it is the only line this
-  release supports.** The sixteen `@deepseek-ai/dsh-*` devDependencies are
+  release supports.** The seventeen `@deepseek-ai/dsh-*` devDependencies are
   pinned exactly to `0.3.0-rc.2`; the `@deepseek-ai/cordis` /
   `@deepseek-ai/schemastery` dev pins follow the host to `4.2.0` / `3.20.0`;
-  and the sixteen **peer ranges are on `^0.3.0-rc.2`**. A `^0.2.x` range cannot
+  and the seventeen **peer ranges are on `^0.3.0-rc.2`**. A `^0.2.x` range cannot
   reach `0.3.0` (its upper bound is `<0.3.0-0`), and the `0.2.x` line is being
   retired, so the release does not carry a dual range. Everything from
   `0.15.0`–`0.16.1` (including the `acorn` runtime dependency) is kept.
@@ -65,9 +65,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   queries `/approval-mode` on mount and updates after its own switch. `lib/` is
   rebuilt.
 
+- **Stale approval-mode records are cleaned up on activation.** Once the
+  `user_approval_mode` domain opens and the
+  `@deepseek-ai/dsh-session-persistence` and `sessions` services are available,
+  a background pass snapshots the stored mode keys, collects the union of
+  `sessionPersistence.list()` header ids and `sessions.list()` ids, and
+  deletes only keys absent from both. Archived sessions and workspace-removed
+  sessions whose logs still exist are kept. Mode-key snapshotting happens
+  before the session listings; a missing service, a failed persisted-session
+  listing, or an unopened storage domain skips deletion entirely, and a delete
+  failure is logged without blocking startup. `session/disposed` is not used
+  as a deletion signal. `@deepseek-ai/dsh-session-persistence` joins as the
+  seventeenth DSH peer (`^0.3.0-rc.2`). `lib/` is rebuilt.
+
 ### Verified
 
-- `pnpm typecheck`, 210 tests, `pnpm build`, and a real
+- `pnpm typecheck`, 222 tests, `pnpm build`, and a real
   `evaluatePluginCompatibility` run from `@deepseek-ai/dsh-app-boot@0.3.0-rc.2`:
   the shipped declaration passes at runtime `0.3.0-rc.2`, three controls that
   pin the old rc exactly are rejected, and the same manifest is rejected at

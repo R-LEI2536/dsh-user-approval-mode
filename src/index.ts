@@ -30,7 +30,8 @@
 
 import type { Context, Volatile } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent, SessionStore } from '@deepseek-ai/dsh-session'
+import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
 import type { SandboxPolicyService } from '@deepseek-ai/dsh-sandbox-policy'
 import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
@@ -427,6 +428,46 @@ export function apply(ctx: Context, config: VolatileConfig): void {
   }
   const effectiveMode = (session: Session): ApprovalMode =>
     getApprovalMode(session, storedModeOf(session) ?? cfgThunk().default ?? 'off')
+
+  // One-shot cleanup for mode records whose session no longer exists in
+  // either the durable session store or the live session list. The mode keys
+  // are snapshotted before listing sessions so a mode written for a session
+  // created during the listing is never mistaken for stale.
+  let cleanupStarted = false
+  const pruneStaleModes = async (persistence: SessionPersistence, sessionStore: SessionStore): Promise<void> => {
+    const stored = await modeStore.keys()
+    if (stored.length === 0) return
+    let liveIds: Set<string>
+    try {
+      const persisted = await persistence.list()
+      const active = sessionStore.list()
+      liveIds = new Set<string>()
+      for (const snapshot of persisted) liveIds.add(snapshot.header.id)
+      for (const session of active) liveIds.add(session.id)
+    } catch (error) {
+      ctx.logger.warn(`dsh-user-approval-mode: skipping stale mode cleanup; failed to list sessions: ${String(error)}`)
+      return
+    }
+    const stale = stored.filter((sessionId) => !liveIds.has(sessionId))
+    if (stale.length === 0) return
+    try {
+      await modeStore.deleteMany(stale)
+    } catch (error) {
+      ctx.logger.warn(`dsh-user-approval-mode: failed to prune stale mode records: ${String(error)}`)
+    }
+  }
+
+  // Wait for all three services, open the mode domain, then run the cleanup
+  // in a child fiber. The promise is owned by that fiber, so plugin apply and
+  // the tool gate are never blocked by the background scan.
+  ctx.inject(['storageDomain', 'sessionPersistence', 'sessions'], async (scope) => {
+    if (cleanupStarted) return
+    cleanupStarted = true
+    const persistence = scope.get('sessionPersistence')
+    const sessionStore = scope.get('sessions')
+    if (persistence === undefined || sessionStore === undefined) return
+    await pruneStaleModes(persistence, sessionStore)
+  })
 
   const familyOf = (toolName: string): ToolFamily => {
     const cfg = cfgThunk()

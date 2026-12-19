@@ -21,12 +21,15 @@ interface FakeDomainHandle {
   table(name: string): {
     get(key: string): StoredMode | undefined
     put(key: string, value: StoredMode): Promise<void>
+    keys(): IterableIterator<string>
+    deleteMany(keys: readonly string[]): Promise<number>
   }
   close(): Promise<void>
 }
 
 interface FakeStorageOptions {
   readonly failPut?: boolean
+  readonly failDelete?: boolean
   readonly failOpen?: boolean
   readonly openGate?: Promise<void>
 }
@@ -46,6 +49,15 @@ class FakeDomain implements FakeDomainHandle {
       put: async (key: string, value: StoredMode): Promise<void> => {
         if (this.options.failPut === true) throw new Error('storage write failed')
         this.records.set(key, value)
+      },
+      keys: (): IterableIterator<string> => this.records.keys(),
+      deleteMany: async (keys: readonly string[]): Promise<number> => {
+        if (this.options.failDelete === true) throw new Error('storage delete failed')
+        let deleted = 0
+        for (const key of keys) {
+          if (this.records.delete(key)) deleted += 1
+        }
+        return deleted
       },
     }
   }
@@ -137,6 +149,27 @@ test('mode store: an open failure leaves the store usable without storage', asyn
   assert.ok(host.logs.some((line) => line.includes('mode storage unavailable')))
 })
 
+test('mode store: keys snapshots stored ids and deleteMany removes a batch', async () => {
+  const records: ModeRecords = new Map([
+    ['first', { mode: 'request' }],
+    ['second', { mode: 'yolo' }],
+  ])
+  const storage = makeStorage(records)
+  const host = makeStoreHost(storage.service)
+  const store = createApprovalModeStore(host.ctx)
+  await store.ready
+
+  assert.deepEqual([...(await store.keys())].sort(), ['first', 'second'])
+  assert.equal(await store.deleteMany([]), 0)
+  assert.equal(await store.deleteMany(['first']), 1)
+  assert.deepEqual([...records.keys()], ['second'])
+
+  const missing = createApprovalModeStore(makeStoreHost(undefined).ctx)
+  assert.deepEqual(await missing.keys(), [])
+  assert.equal(await missing.deleteMany(['second']), 0)
+  assert.deepEqual([...records.keys()], ['second'])
+})
+
 interface FakeSession {
   readonly id: string
   readonly header: { readonly cwd: string }
@@ -173,33 +206,49 @@ interface PluginHost {
   readonly gates: GateHandler[]
   readonly commands: ApprovalCommand[]
   readonly logs: string[]
+  readonly cleanupTasks: Promise<unknown>[]
+}
+
+interface HostOptions {
+  readonly sessionPersistence?: {
+    list(): Promise<readonly { header: { id: string } }[]>
+  }
+  readonly sessions?: {
+    list(): readonly { id: string }[]
+  }
 }
 
 /** Minimal context for the full plugin: gate, commands, and optional storage. */
-function makeHost(storage: unknown, configOverrides: ApprovalConfig = {}): PluginHost {
+function makeHost(
+  storage: unknown,
+  configOverrides: ApprovalConfig = {},
+  options: HostOptions = {},
+): PluginHost {
   const gates: GateHandler[] = []
   const commands: ApprovalCommand[] = []
   const logs: string[] = []
+  const cleanupTasks: Promise<unknown>[] = []
+  const services: Record<string, unknown> = {
+    commands: {
+      register: (definition: ApprovalCommand) => {
+        commands.push(definition)
+        return () => {}
+      },
+    },
+  }
+  if (storage !== undefined) services.storageDomain = storage
+  if (options.sessionPersistence !== undefined) services.sessionPersistence = options.sessionPersistence
+  if (options.sessions !== undefined) services.sessions = options.sessions
   const ctx = {
-    get: (name: string) => name === 'storageDomain' ? storage : undefined,
+    get: (name: string) => services[name],
     inject: (deps: string[], callback: (scope: unknown) => unknown) => {
-      if (deps.includes('storageDomain') && storage !== undefined) {
-        const result = callback({ ...ctx, storageDomain: storage })
-        return Promise.resolve(result).then(() => undefined)
-      }
-      if (deps.includes('commands')) {
-        const scope = {
-          ...ctx,
-          commands: {
-            register: (definition: ApprovalCommand) => {
-              commands.push(definition)
-              return () => {}
-            },
-          },
-        }
-        return Promise.resolve(callback(scope)).then(() => undefined)
-      }
-      return undefined
+      if (!deps.every((dep) => services[dep] !== undefined)) return undefined
+      const provided: Record<string, unknown> = {}
+      for (const dep of deps) provided[dep] = services[dep]
+      const result = callback({ ...ctx, ...provided })
+      const task = Promise.resolve(result).then(() => undefined)
+      if (deps.includes('sessionPersistence')) cleanupTasks.push(task)
+      return task
     },
     effect: (callback: () => unknown) => {
       callback()
@@ -214,7 +263,7 @@ function makeHost(storage: unknown, configOverrides: ApprovalConfig = {}): Plugi
     fiber: {},
   }
   apply(ctx as never, Config(configOverrides))
-  return { gates, commands, logs }
+  return { gates, commands, logs, cleanupTasks }
 }
 
 async function decide(host: PluginHost, session: FakeSession, command: string): Promise<Decision> {
@@ -234,6 +283,14 @@ async function runApprovalCommand(
   const definition = host.commands.find((command) => command.name === 'approval-mode')
   assert.ok(definition !== undefined, 'the plugin must register /approval-mode')
   return definition.handler({ agent: { session }, rawInput })
+}
+
+async function waitFor(condition: () => boolean, description: string): Promise<void> {
+  const deadline = Date.now() + 1000
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error(`timed out waiting for ${description}`)
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
 }
 
 test('gate: a stored mode applies to a session this process has not switched', async () => {
@@ -314,4 +371,198 @@ test('command: an open failure falls back to the in-memory mode', async () => {
   assert.equal(result.kind, 'success')
   assert.equal((await decide(host, session, 'git push origin main')).kind, 'ask')
   assert.ok(host.logs.some((line) => line.includes('mode storage unavailable')))
+})
+
+test('cleanup: deletes only records absent from persisted and live sessions', async () => {
+  const records: ModeRecords = new Map([
+    ['stale', { mode: 'request' }],
+    ['persisted', { mode: 'request' }],
+    ['live', { mode: 'request' }],
+    ['both', { mode: 'request' }],
+    ['archived', { mode: 'request' }],
+  ])
+  const host = makeHost(makeStorage(records).service, {}, {
+    sessionPersistence: {
+      list: async () => [
+        { header: { id: 'persisted' } },
+        { header: { id: 'both' } },
+        { header: { id: 'archived' } },
+      ],
+    },
+    sessions: {
+      list: () => [{ id: 'live' }, { id: 'both' }],
+    },
+  })
+
+  assert.equal(host.cleanupTasks.length, 1)
+  await Promise.all(host.cleanupTasks)
+  assert.deepEqual([...records.keys()].sort(), ['archived', 'both', 'live', 'persisted'])
+})
+
+test('cleanup: empty persisted and live lists delete every stored record', async () => {
+  const records: ModeRecords = new Map([
+    ['first', { mode: 'request' }],
+    ['second', { mode: 'yolo' }],
+  ])
+  const host = makeHost(makeStorage(records).service, {}, {
+    sessionPersistence: { list: async () => [] },
+    sessions: { list: () => [] },
+  })
+
+  await Promise.all(host.cleanupTasks)
+  assert.equal(records.size, 0)
+})
+
+test('cleanup: an empty mode store does not query sessions', async () => {
+  const records: ModeRecords = new Map()
+  let listCalls = 0
+  const host = makeHost(makeStorage(records).service, {}, {
+    sessionPersistence: {
+      list: async () => {
+        listCalls += 1
+        return []
+      },
+    },
+    sessions: { list: () => [] },
+  })
+
+  await Promise.all(host.cleanupTasks)
+  assert.equal(listCalls, 0)
+})
+
+test('cleanup: a failed persisted-session listing leaves every record', async () => {
+  const records: ModeRecords = new Map([['stale', { mode: 'request' }]])
+  const host = makeHost(makeStorage(records).service, {}, {
+    sessionPersistence: {
+      list: async () => {
+        throw new Error('list failed')
+      },
+    },
+    sessions: { list: () => [] },
+  })
+
+  await Promise.all(host.cleanupTasks)
+  assert.equal(records.get('stale')?.mode, 'request')
+  assert.ok(host.logs.some((line) => line.includes('failed to list sessions')))
+})
+
+test('cleanup: a delete failure is logged and leaves records intact', async () => {
+  const records: ModeRecords = new Map([['stale', { mode: 'request' }]])
+  const host = makeHost(makeStorage(records, { failDelete: true }).service, {}, {
+    sessionPersistence: { list: async () => [] },
+    sessions: { list: () => [] },
+  })
+
+  await Promise.all(host.cleanupTasks)
+  assert.equal(records.get('stale')?.mode, 'request')
+  assert.ok(host.logs.some((line) => line.includes('failed to prune stale mode records')))
+})
+
+test('cleanup: waits for mode storage to open before listing or deleting', async () => {
+  const records: ModeRecords = new Map([['stale', { mode: 'request' }]])
+  let releaseOpen: (() => void) | undefined
+  const openGate = new Promise<void>((resolve) => { releaseOpen = resolve })
+  let listCalls = 0
+  const host = makeHost(makeStorage(records, { openGate }).service, {}, {
+    sessionPersistence: {
+      list: async () => {
+        listCalls += 1
+        return []
+      },
+    },
+    sessions: { list: () => [] },
+  })
+
+  let settled = false
+  void host.cleanupTasks[0]?.then(() => { settled = true })
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(settled, false)
+  assert.equal(listCalls, 0)
+  assert.equal(records.has('stale'), true)
+
+  releaseOpen?.()
+  await Promise.all(host.cleanupTasks)
+  assert.equal(listCalls, 1)
+  assert.equal(records.has('stale'), false)
+})
+
+test('cleanup: a failed domain open skips listing and leaves records untouched', async () => {
+  const records: ModeRecords = new Map([['stale', { mode: 'request' }]])
+  let listCalls = 0
+  const host = makeHost(makeStorage(records, { failOpen: true }).service, {}, {
+    sessionPersistence: {
+      list: async () => {
+        listCalls += 1
+        return []
+      },
+    },
+    sessions: { list: () => [] },
+  })
+
+  await Promise.all(host.cleanupTasks)
+  assert.equal(listCalls, 0)
+  assert.equal(records.has('stale'), true)
+})
+
+test('cleanup: missing sessionPersistence skips cleanup and deletes nothing', async () => {
+  const records: ModeRecords = new Map([['stale', { mode: 'request' }]])
+  const host = makeHost(makeStorage(records).service, {}, {
+    sessions: { list: () => [] },
+  })
+
+  assert.equal(host.cleanupTasks.length, 0)
+  assert.equal(records.has('stale'), true)
+})
+
+test('cleanup: without storageDomain the plugin still switches modes in memory', async () => {
+  const host = makeHost(undefined, {}, {
+    sessionPersistence: { list: async () => [] },
+    sessions: { list: () => [] },
+  })
+
+  assert.equal(host.cleanupTasks.length, 0)
+  const session = makeSession('no-storage-cleanup')
+  assert.equal((await runApprovalCommand(host, session, 'request')).kind, 'success')
+})
+
+test('cleanup: records written after the snapshot are not deleted', async () => {
+  const records: ModeRecords = new Map([['stale', { mode: 'request' }]])
+  const host = makeHost(makeStorage(records).service, {}, {
+    sessionPersistence: {
+      list: async () => {
+        records.set('created-during-listing', { mode: 'request' })
+        return []
+      },
+    },
+    sessions: { list: () => [] },
+  })
+
+  await Promise.all(host.cleanupTasks)
+  assert.equal(records.has('stale'), false)
+  assert.equal(records.get('created-during-listing')?.mode, 'request')
+})
+
+test('cleanup: a pending session listing does not block the gate', async () => {
+  const records: ModeRecords = new Map([['stale', { mode: 'request' }]])
+  let releaseList: (() => void) | undefined
+  const listGate = new Promise<void>((resolve) => { releaseList = resolve })
+  let listCalls = 0
+  const host = makeHost(makeStorage(records).service, { default: 'request' }, {
+    sessionPersistence: {
+      list: async () => {
+        listCalls += 1
+        await listGate
+        return []
+      },
+    },
+    sessions: { list: () => [] },
+  })
+
+  await waitFor(() => listCalls === 1, 'persisted-session listing to start')
+  const decision = await decide(host, makeSession('live'), 'git push origin main')
+  assert.equal(decision.kind, 'ask')
+
+  releaseList?.()
+  await Promise.all(host.cleanupTasks)
+  assert.equal(records.has('stale'), false)
 })
