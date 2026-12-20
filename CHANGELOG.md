@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.1] - 2026-12-20
+
+### Changed
+
+- **The dependency line moves to DSH `0.3.0-rc.4`.** The fifteen
+  `@deepseek-ai/dsh-*` devDependencies are pinned exactly to `0.3.0-rc.4`;
+  the `@deepseek-ai/cordis` / `@deepseek-ai/schemastery` dev pins follow the
+  host to `4.2.1` / `3.20.1`. The fifteen **peer ranges stay `^0.3.0-rc.2`**,
+  so the install floor does not move: hosts from `0.3.0-rc.2` through
+  `0.3.0-rc.4` (and later `0.3.0` releases) accept this version, while every
+  `0.2.x` host remains rejected. No source change was needed for rc.2 → rc.4:
+  the host-side changes that touch this plugin's surfaces are additive
+  (`ui-approval`'s optional `rejectCountdown` field, `user-questions`
+  deadlines) and are not consumed here.
+
+- **CUA stays on the default `unclassified: ask` path when approval mode is
+  on.** The host now enables `ui-cua` and offers the `computer-use` skill by
+  default on macOS/Windows. `cua` and `cua_run_code` are still absent from
+  `editTools` / `shellTools` / `readOnlyTools` / `autoAllowTools`, so in any
+  non-`off` mode they keep asking through `unclassified`; the default `off`
+  mode is unchanged, and this release does not add them to `autoAllowTools`.
+
+### Verified
+
+- `pnpm typecheck`, 201 tests, `pnpm build`, and a real
+  `evaluatePluginCompatibility` run borrowed from
+  `@deepseek-ai/dsh-app-boot@0.3.0-rc.4`: the shipped declaration passes at
+  runtime `0.3.0-rc.4`, three controls that pin the old rc exactly are
+  rejected, and the same manifest is rejected at `0.2.2-rc.3` and
+  `0.4.0-rc.1`. The rebuilt `lib/client.js` differed only by the build
+  directory's CSS-module hash and source-path comment, so the committed
+  `lib/` bytes were kept. Live rc.4 host verification (install gate, cold
+  start, Web UI) was not performed in this round. Details:
+  [`docs/2026-12-20-dsh-v0-3-0-rc-4-compatibility-audit.md`](docs/2026-12-20-dsh-v0-3-0-rc-4-compatibility-audit.md).
+
 ## [0.17.0] - 2026-12-15
 
 ### Changed
