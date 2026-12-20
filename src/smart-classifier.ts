@@ -8,7 +8,7 @@
  *   1. Danger list — compiled deterministic regex; a hit hands off to human.
  *   2. Read-only command fast-paths — a strictly-parsed chain of read-only git
  *      invocations (plus `echo` decoration lines; see `read-only-git.ts`) and
- *      the independent basic-command layer for `pwd` / `ls` / `find` chains
+ *      the independent basic-command layer for `pwd` / `ls` / `find` / `wc` chains
  *      (plus `echo`; see `read-only-commands.ts`) auto-approve here, without
  *      touching memory or the LLM. Both are ordered after the danger list on
  *      purpose; a chain must match one layer as a whole, never a mix.
@@ -75,7 +75,7 @@ export interface SmartEvaluatorConfig {
    *  configured danger pattern always wins (see `read-only-git.ts`). */
   readonly readOnlyGitCommands: boolean
   /** Deployer kill switch for the read-only basic-command fast-path
-   *  (`pwd` / `ls` / `find`, plus `echo` links). Checked after the git
+   *  (`pwd` / `ls` / `find` / `wc`, plus `echo` links). Checked after the git
    *  fast-path and before session memory / the LLM classifier. */
   readonly readOnlyCommands: boolean
   /** Width switch for the run_code code-structure fast-allow: `true`
@@ -658,7 +658,7 @@ export function createSmartShellEvaluator(options: {
       if (label !== undefined) return { kind: 'allow', source: 'read-only-git', label }
     }
 
-    // Read-only basic-command fast-path: `pwd` / `ls` / `find` chains plus
+    // Read-only basic-command fast-path: `pwd` / `ls` / `find` / `wc` chains plus
     // `echo` links. Independent of the git layer — a mixed chain matches
     // neither. Skipped for top-level `run_code`, whose code-structure gate
     // owns that call. Same ordering guarantees as the git fast-path.

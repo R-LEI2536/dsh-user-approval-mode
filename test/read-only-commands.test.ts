@@ -2,10 +2,10 @@
  * Unit tests for the read-only basic-command fast-path parser.
  *
  * `matchReadOnlyCommand` is the whole safety story of this layer: it decides
- * which `pwd` / `ls` / `find` chains stop prompting under request / auto-edit
- * and which ones skip the smart-mode LLM call. The negative table matters more
- * than the positive one — every entry there is a command that must keep
- * asking, and the parser is deliberately biased towards `undefined`.
+ * which `pwd` / `ls` / `find` / `wc` chains stop prompting under request /
+ * auto-edit and which ones skip the smart-mode LLM call. The negative table
+ * matters more than the positive one — every entry there is a command that
+ * must keep asking, and the parser is deliberately biased towards `undefined`.
  *
  * The new layer is independent of the read-only git layer: a mixed chain
  * (`git status && pwd`) must match NEITHER. `find` is checked position by
@@ -28,6 +28,12 @@ const ALLOWED: ReadonlyArray<readonly [string, string]> = [
   ['ls "dir name"', 'ls'],
   ["ls 'dir name'", 'ls'],
   ['ls dir"name"', 'ls'],
+  ['wc', 'wc'],
+  ['wc -l README.md', 'wc'],
+  ['wc -w -c -m -L README.md', 'wc'],
+  ['wc -c -- README.md', 'wc'],
+  ['wc --files0-from=list', 'wc'],
+  ['wc -l "dir name/file"', 'wc'],
   ['echo', 'echo'],
   ['echo hello world', 'echo'],
   ['echo "=== x ==="', 'echo'],
@@ -45,6 +51,7 @@ const ALLOWED: ReadonlyArray<readonly [string, string]> = [
   ['find -name "*.md"', 'find'],
   ['find src test -name "*.ts"', 'find'],
   ['pwd && echo "=== x ===" && ls && find . -name "*.ts"', 'pwd + echo + ls + find'],
+  ['pwd && wc -l src/index.ts && echo done', 'pwd + wc + echo'],
   ['pwd;ls', 'pwd + ls'],
   ['pwd || ls', 'pwd + ls'],
   ['pwd | ls', 'pwd + ls'],
@@ -74,6 +81,10 @@ const DENIED: readonly string[] = [
   'ec"ho" x',
   'ls"x" -la',
   'lsfoo',
+  'sudo wc',
+  '/usr/bin/wc',
+  '"wc" -l',
+  'wcfoo',
   'env ls',
   'sh -c "ls"',
   'FOO=1 ls',
@@ -84,6 +95,8 @@ const DENIED: readonly string[] = [
   'ls < in',
   'ls 2>&1',
   'pwd > out',
+  'wc -l < file',
+  'wc -l file > out',
   'ls $(pwd)',
   'ls `pwd`',
   'ls (a)',
@@ -97,16 +110,19 @@ const DENIED: readonly string[] = [
 
   // Chains with a non-basic link, including mixed git/basic chains.
   'ls | head',
+  'wc -l file | head',
   'ls & rm -rf /',
   'pwd; rm -rf /',
   'pwd && rm -rf /',
   'pwd && git status',
   'git status && pwd',
+  'git status && wc -l file',
   'git status',
 
   // Quote handling.
   'ls "dir',
   "ls 'dir",
+  'wc -l "file',
   'echo "x',
   'pwd "x',
   'find . -name "*.md',

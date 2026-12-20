@@ -63,24 +63,32 @@ test('gate: request mode allows read-only basic commands and logs the new tag', 
   assert.deepEqual(await gate.decide('pwd -P'), { kind: 'allow' })
   assert.deepEqual(await gate.decide('ls -la /tmp'), { kind: 'allow' })
   assert.deepEqual(await gate.decide('pwd && echo "=== x ===" && ls && find . -name "*.ts"'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('wc -l README.md'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('wc --files0-from=list'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('pwd && wc -l src/index.ts && echo done'), { kind: 'allow' })
   assert.deepEqual(gate.logs, [
     `${BASIC_LOG}pwd`,
     `${BASIC_LOG}ls`,
     `${BASIC_LOG}pwd + echo + ls + find`,
+    `${BASIC_LOG}wc`,
+    `${BASIC_LOG}wc`,
+    `${BASIC_LOG}pwd + wc + echo`,
   ])
 })
 
 test('gate: auto-edit mode allows the read-only basic forms too', async () => {
   const gate = makeGate('auto-edit')
   assert.deepEqual(await gate.decide('find . -maxdepth 2 -type f -name "*.md"'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('wc -l README.md'), { kind: 'allow' })
   assert.equal((await gate.decide('npm install')).kind, 'ask')
-  assert.deepEqual(gate.logs, [`${BASIC_LOG}find`])
+  assert.deepEqual(gate.logs, [`${BASIC_LOG}find`, `${BASIC_LOG}wc`])
 })
 
 test('gate: the readOnlyCommands kill switch restores "shell always asks"', async () => {
   const gate = makeGate('request', { readOnlyCommands: false })
   assert.equal((await gate.decide('pwd')).kind, 'ask')
   assert.equal((await gate.decide('pwd && echo "=== x ===" && ls')).kind, 'ask')
+  assert.equal((await gate.decide('wc -l README.md')).kind, 'ask')
   assert.deepEqual(gate.logs, [])
 })
 
@@ -88,6 +96,8 @@ test('gate: a mixed git/basic chain asks under request', async () => {
   const gate = makeGate('request')
   assert.equal((await gate.decide('git status && pwd')).kind, 'ask')
   assert.equal((await gate.decide('pwd && git status')).kind, 'ask')
+  assert.equal((await gate.decide('git status && wc -l README.md')).kind, 'ask')
+  assert.equal((await gate.decide('wc -l README.md && git status')).kind, 'ask')
   assert.deepEqual(gate.logs, [])
 })
 
@@ -104,7 +114,8 @@ test('gate: smart mode takes the basic fast-path without an LLM seam', async () 
   const gate = makeGate('smart')
   assert.deepEqual(await gate.decide('pwd'), { kind: 'allow' })
   assert.deepEqual(await gate.decide('ls -la /tmp'), { kind: 'allow' })
-  assert.deepEqual(gate.logs, [`${BASIC_LOG}pwd`, `${BASIC_LOG}ls`])
+  assert.deepEqual(await gate.decide('wc -l README.md'), { kind: 'allow' })
+  assert.deepEqual(gate.logs, [`${BASIC_LOG}pwd`, `${BASIC_LOG}ls`, `${BASIC_LOG}wc`])
   assert.ok(
     gate.logs.every((line) => !line.includes('[smart]')),
     'the fast-path uses its own tag, not the smart decision tag',
@@ -136,12 +147,14 @@ test('gate: off mode is untouched by the basic fast-path', async () => {
   const gate = makeGate('off')
   assert.deepEqual(await gate.decide('pwd'), { kind: 'allow' })
   assert.deepEqual(await gate.decide('ls -la /tmp'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('wc -l README.md'), { kind: 'allow' })
   assert.deepEqual(gate.logs, [])
 })
 
 test('gate: yolo mode is untouched by the basic fast-path', async () => {
   const gate = makeGate('yolo')
   assert.deepEqual(await gate.decide('pwd'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('wc -l README.md'), { kind: 'allow' })
   assert.deepEqual(gate.logs, [])
 })
 
@@ -155,10 +168,12 @@ test('gate: the git and basic switches are independent', async () => {
   const basicOff = makeGate('request', { readOnlyCommands: false })
   assert.deepEqual(await basicOff.decide('git status'), { kind: 'allow' })
   assert.equal((await basicOff.decide('pwd')).kind, 'ask')
+  assert.equal((await basicOff.decide('wc -l README.md')).kind, 'ask')
   assert.deepEqual(basicOff.logs, [`${GIT_LOG}status`])
 
   const gitOff = makeGate('request', { readOnlyGitCommands: false })
   assert.deepEqual(await gitOff.decide('pwd'), { kind: 'allow' })
+  assert.deepEqual(await gitOff.decide('wc -l README.md'), { kind: 'allow' })
   assert.equal((await gitOff.decide('git status')).kind, 'ask')
-  assert.deepEqual(gitOff.logs, [`${BASIC_LOG}pwd`])
+  assert.deepEqual(gitOff.logs, [`${BASIC_LOG}pwd`, `${BASIC_LOG}wc`])
 })

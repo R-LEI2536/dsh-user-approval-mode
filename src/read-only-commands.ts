@@ -2,7 +2,8 @@
  * Read-only basic command fast-path.
  *
  * One deterministic question: is this shell command text a CHAIN of strictly
- * parsed `pwd` / `ls` / `find` invocations (plus harmless `echo` lines), where
+ * parsed `pwd` / `ls` / `find` / `wc` invocations (plus harmless `echo`
+ * lines), where
  * every link can be established as non-writing, non-executing and
  * non-network? A hit lets the gate skip approval in the modes that otherwise
  * prompt for the shell family (`request` / `auto-edit`), and lets the
@@ -29,15 +30,17 @@
  *      never a silent grant. Every segment must pass and a whitespace-only
  *      segment aborts.
  *   3. The segment's first word must be a literal `echo` / `pwd` / `ls` /
- *      `find` followed by whitespace or end. `sudo ls`, `/bin/ls`,
+ *      `find` / `wc` followed by whitespace or end. `sudo ls`, `/bin/ls`,
  *      `"ls" -la` and `ec"ho" x` fail here.
  *   4. Each segment is then tokenized with shell quoting rules: single and
  *      double quotes group characters and are removed, adjacent quoted and
  *      unquoted fragments concatenate into one argument, and an unclosed
  *      quote aborts. `$`, backticks and backslashes are already forbidden by
  *      rule 1, so only literal quoting remains.
- *   5. `echo`, `pwd` and `ls` accept any arguments after that tokenization.
- *      `find` is checked position by position against a whitelist:
+ *   5. `echo`, `pwd`, `ls` and `wc` accept any arguments after that
+ *      tokenization. `wc` writes nothing and executes nothing, so options and
+ *      paths (including `--files0-from`) are all inert; `find` is checked
+ *      position by position against a whitelist:
  *      leading `-H` / `-L` / `-P`, then starting paths until the first token
  *      that starts with `-`, `!` or `,`, then the expression. Every
  *      expression token must be a known zero-argument predicate/operator, a
@@ -69,7 +72,7 @@ const SHELL_SYNTAX = /[<>$`(){}\x5c\r\u0000]/
 const COMMAND_SEPARATOR = /[;&|\n]+/
 
 /** The literal command word must be followed by whitespace or end. */
-const BASIC_COMMAND = /^(echo|pwd|ls|find)(?=\s|$)/
+const BASIC_COMMAND = /^(echo|pwd|ls|find|wc)(?=\s|$)/
 
 /** `find` global options accepted only at the very front. */
 const FIND_LEADING_OPTIONS = new Set(['-H', '-L', '-P'])
@@ -96,7 +99,7 @@ const FIND_ONE_ARG = new Set([
  *  `a` / `B` / `c` / `m`; Y is one of those plus `t` (find's own letters). */
 const FIND_NEWER_XY = /^-newer[aBcm][aBcmt]$/
 
-type BasicCommand = 'echo' | 'pwd' | 'ls' | 'find'
+type BasicCommand = 'echo' | 'pwd' | 'ls' | 'find' | 'wc'
 
 /** Split one segment into shell words. Returns undefined on an unclosed
  *  quote. Backslash, `$` and backticks never reach here (rule 1). */
@@ -199,9 +202,9 @@ function matchSegment(segment: string): BasicCommand | undefined {
  * @param command - The raw `bash` / `pwsh` command text (may be undefined
  *   when the tool arguments carry no `command` string).
  * @returns A short label for the matched command — `'pwd'`, `'ls'`, `'find'`,
- *   `'echo'`, or the links of a chain joined with `' + '`
- *   (`'pwd + echo + ls + find'`) — for the decision log, or undefined when
- *   the command must keep asking for approval.
+ *   `'wc'`, `'echo'`, or the links of a chain joined with `' + '`
+ *   (`'pwd + echo + ls + find + wc'`) — for the decision log, or undefined
+ *   when the command must keep asking for approval.
  */
 export function matchReadOnlyCommand(command: string | undefined): string | undefined {
   if (typeof command !== 'string') return undefined

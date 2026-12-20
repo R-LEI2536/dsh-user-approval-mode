@@ -17,6 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   abbreviations, missing operands, parentheses, and backslash escapes keep
   asking. The existing read-only git layer is unchanged, and the two layers do
   not cross-match: a mixed chain such as `git status && pwd` still asks.
+- **`wc` joins the read-only basic command fast-path.** `wc` invocations now
+  match the same `readOnlyCommands` switch and decision-log tag as `pwd` /
+  `ls` / `find`. Its options and file paths (including `--files0-from`) are
+  accepted because it only reads input and prints line, word, and byte counts;
+  `sudo wc`, `/usr/bin/wc`, `"wc" -l`, redirection, unclosed quotes,
+  non-basic consumers (`wc -l file | head`), and mixed git/basic chains
+  (`git status && wc -l README.md`) still ask. READMEs, CONTEXT.md, the
+  bundled shell-style skill, and ADR 0005 were updated.
 - **`readOnlyCommands` setting.** New volatile boolean (default `true`) on the
   settings page under "只读基础命令 / Read-only basic commands"; turning it off
   restores "shell always asks" for the basic commands. Allowed calls log
