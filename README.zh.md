@@ -9,8 +9,9 @@
 - **五种审批模式**：`request`、`auto-edit`、`smart`、`yolo`、`off`。
 - **Web UI 选择器与命令**：用输入框下方的芯片或 `/approval-mode` 命令切换模式。
 - **设置页面**：无需重启 DSH 即可编辑工具族名单、沙箱策略、审批文案模板与 smart 分类器路由。
-- **Smart shell 分类器**：五步流水线（危险清单 → 只读 git 快路径 → 会话记忆 → LLM 分类器 → fail-safe）自动放行例行 shell 调用。
+- **Smart shell 分类器**：五步流水线（危险清单 → 只读 git / 基础命令快路径 → 会话记忆 → LLM 分类器 → fail-safe）自动放行例行 shell 调用。
 - **只读 git 快路径**：严格解析的只读 git 命令链与 `echo` 行在 `request`、`auto-edit`、`smart` 下免审。
+- **只读基础命令快路径**：严格解析的 `pwd` / `ls` / `find` 命令链与 `echo` 行在 `request`、`auto-edit`、`smart` 下免审。
 - **PTC preset 支持**：`ptc` 下 `run_code` 程序按代码结构裁决，程序内每个 `tools.*` 子调用仍逐个过闸。
 - **自带 skill**：随包提供 `dsh-approval-shell-style`，告诉代理哪些命令对审批更友好。
 - **沙箱集成**：切换模式时写入该模式配置的沙箱策略。
@@ -28,7 +29,7 @@
 | `yolo` | 允许 | 允许 | 允许 | 允许 | 无需审批，完全自动化 |
 | `off` | 允许 | 允许 | 允许 | 允许 | 禁用，恢复 DSH 默认行为 |
 
-¹ 例外：严格解析后的只读命令链（`git status` / `git log` / `git diff`、`echo "…"` 行，或用 `&&` `;` `|` 串起来的组合）在这三个模式下免审——见[只读 git 命令](#只读-git-命令)。
+¹ 例外：严格解析后的只读命令链（只读 git 命令、`pwd` / `ls` / `find`、`echo "…"` 行，或用 `&&` `;` `|` 串起来的组合）在这三个模式下免审——见[只读 git 命令](#只读-git-命令)与[只读基础命令](#只读基础命令)。
 
 **PTC agent preset 下这张表同样成立。** `ptc` 下模型只能直接调用 `run_code`；顶层程序先按代码结构裁决，程序内每个 `tools.*` 子调用仍按真实工具名逐个过闸。细节与限制见下文「PTC preset」一节。
 
@@ -76,7 +77,7 @@ dsh plugin --profile web add /path/to/dsh-user-approval-mode
 
 ## 设置
 
-打开 **设置 → 审批模式**。页面提供工具族名单、`readOnlyGitCommands` 与 `runCodePureExpressions` 两个开关、每个非 `off` 模式的 `sandboxDefaults`、审批文案模板，以及 smart 分类器的 provider / model / effort 选择器。可编辑字段都是 **live** 的——下一次工具调用即生效，无需重启；**重置** 会清除用户覆盖。
+打开 **设置 → 审批模式**。页面提供工具族名单、`readOnlyGitCommands`、`readOnlyCommands` 与 `runCodePureExpressions` 三个开关、每个非 `off` 模式的 `sandboxDefaults`、审批文案模板，以及 smart 分类器的 provider / model / effort 选择器。可编辑字段都是 **live** 的——下一次工具调用即生效，无需重启；**重置** 会清除用户覆盖。
 
 值按三层解析：
 
@@ -155,6 +156,7 @@ schema 默认值在 `src/index.ts`，随包的 [`cordis.patch.yml`](./cordis.pat
 | `autoAllowTools` | string[] | 见上表 | 始终绕过审批的工具，与族无关 |
 | `unclassified` | string | `ask` | 未分类工具的策略：`ask` 或 `allow` |
 | `readOnlyGitCommands` | boolean | `true` | 放行严格解析的只读命令链（见[只读 git 命令](#只读-git-命令)） |
+| `readOnlyCommands` | boolean | `true` | 放行严格解析的只读 `pwd` / `ls` / `find` 命令链（见[只读基础命令](#只读基础命令)） |
 | `runCodePureExpressions` | boolean | `true` | 放行顶层 `run_code` 的宽语法；`false` 恢复严格语法（见下文 PTC preset） |
 | `sandboxDefaults` | object | 所有非 `off` 模式均为 `workspace-write` | 切换进各模式时写入的沙箱策略；`off` 恢复组合默认 |
 | `askReason` | string | `[{family}] Tool: {tool} \| Mode: {mode}` | 审批弹窗模板。占位符：`{tool}`、`{mode}`、`{family}` |
@@ -196,6 +198,17 @@ PTC 调用会自动追加后缀：顶层 `run_code` 的 ask 追加 `[code: …]`
 - **永不放行**：重定向（`>`、`>>`、`<`、`2>&1`）、命令替换、带引号的 git 参数、管道接到非 git 命令、包装器或环境变量前缀、`cd repo && git status`、配置/路径类全局选项、`--output*` / `--ext-diff` / `--textconv`、写形式、`config` / `symbolic-ref` / `grep` / `cat-file`，以及所有网络命令（`fetch`、`pull`、`clone`、`ls-remote`、`remote show`）。
 - **开关**：关掉 `readOnlyGitCommands` 可恢复 `request` 与 `auto-edit` 下的「shell 一律弹窗」（同时移除 `smart` 的这条短路）。每次放行都会记日志 `[dsh-user-approval[read-only-git]] decision=allow detail=<label>`。
 - **已知天花板**：`diff` / `log` / `show` / `blame` 仍可能执行仓库配置的 textconv 过滤器或外部 diff 驱动；只有显式 `--ext-diff` / `--textconv` 会被拒。见 [ADR 0003](docs/adr/0003-read-only-command-fast-path.md)。
+
+### 只读基础命令
+
+只有每一环都是严格解析后的 `pwd`、`ls`、`find` 调用或 `echo` 行时，整条 shell 命令才免审：
+
+- **放行形式**：`pwd` 与 `ls` 接受任意参数；`find` 只允许开头的 `-H` / `-L` / `-P`、起始路径，以及下表白名单谓词组成的表达式。`echo "…"` 可以作为链中的一环。
+- **`find` 白名单**：零参谓词与运算符 `-true`、`-false`、`-empty`、`-nouser`、`-nogroup`、`-readable`、`-writable`、`-executable`、`-print`、`-print0`、`-ls`、`-prune`、`-quit`、`!`、`-not`、`,`、`-a`、`-and`、`-o`、`-or`；一参谓词 `-name`、`-iname`、`-path`、`-ipath`、`-wholename`、`-iwholename`、`-regex`、`-iregex`、`-lname`、`-ilname`、`-type`、`-xtype`、`-size`、`-mtime`、`-mmin`、`-atime`、`-amin`、`-ctime`、`-cmin`、`-newer`、`-anewer`、`-cnewer`、`-user`、`-group`、`-uid`、`-gid`、`-perm`、`-links`、`-inum`、`-samefile`、`-fstype`、`-maxdepth`、`-mindepth`、`-used`、`-printf`，以及 `-newermt` 这类 `-newerXY` 写法。参数按位置吃：`find . -name "-delete"` 通过，而 `find . "-delete"` 与 `find . -name x -delete` 会弹窗。
+- **永不放行**：`find` 的写/执行动作（`-delete`、`-exec`、`-execdir`、`-ok`、`-okdir`、`-fprint`、`-fprint0`、`-fprintf`、`-fls`、`-D`、`-O`、`-files0-from`）、未列出的谓词与缩写、缺少操作数的谓词、括号分组、反斜杠转义、重定向、命令替换、引号里的分隔符、包装器或路径（`sudo ls`、`/bin/ls`、`"ls" -la`、`cd / && ls`），以及混入 git 或其他命令的链（`git status && pwd` 两层都不匹配）。
+- **引号**：参数按 shell 引号规则切分（单双引号分组并去掉，相邻片段拼接）；引号未闭合会弹窗。整条文本禁止 `$`、反引号和反斜杠。
+- **开关**：关掉 `readOnlyCommands` 可恢复 `request` 与 `auto-edit` 下的「shell 一律弹窗」（同时移除 `smart` 的这条短路）。每次放行都会记日志 `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`。
+- **边界**：与 git 层同样保守——`find . -name "a;b"` 因切段不看引号而弹窗，`find . -printf "%p\n"` 因整条禁止反斜杠而弹窗。见 [ADR 0005](docs/adr/0005-read-only-basic-command-layer.md)。
 
 ## 已知限制
 

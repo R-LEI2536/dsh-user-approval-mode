@@ -62,6 +62,7 @@ const baseConfig: SmartEvaluatorConfig = {
   smartModel: 'mock-model',
   smartReasoningEffort: null,
   readOnlyGitCommands: true,
+  readOnlyCommands: true,
   runCodePureExpressions: true,
 }
 
@@ -218,6 +219,51 @@ test('evaluator: a chained command with a danger link still goes to manual revie
   assert.match(verdict.detail ?? '', /^pattern=/)
 })
 
+// ─── read-only basic-command fast-path ──────────────────────────────────────
+
+test('evaluator: read-only basic command fast-path approves without an LLM call', async () => {
+  const h = makeHarness({ llmAvailable: false })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'pwd -P' } })
+  assert.deepEqual(verdict, { kind: 'allow', source: 'read-only-commands', label: 'pwd' })
+  assert.equal(h.streamCalls, 0)
+})
+
+test('evaluator: a basic-command chain with an echo line approves without an LLM call', async () => {
+  const h = makeHarness({ llmAvailable: false })
+  const verdict = await h.evaluate({
+    name: 'bash',
+    arguments: { command: 'pwd && echo "=== x ===" && ls && find . -name "*.ts"' },
+  })
+  assert.deepEqual(verdict, { kind: 'allow', source: 'read-only-commands', label: 'pwd + echo + ls + find' })
+  assert.equal(h.streamCalls, 0)
+})
+
+test('evaluator: the basic fast-path can be switched off', async () => {
+  const h = makeHarness({ configOverrides: { readOnlyCommands: false }, llmAvailable: false })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'pwd' } })
+  assert.equal(verdict.kind, 'ask')
+  assert.equal(verdict.detail, 'llm-unavailable')
+})
+
+test('evaluator: the danger list still wins over the basic fast-path', async () => {
+  const h = makeHarness({ configOverrides: { smartExtraDangerPatterns: ['\\bpwd\\b'] } })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'pwd' } })
+  assert.deepEqual(verdict, { kind: 'ask', detail: 'pattern=\\bpwd\\b' })
+  assert.equal(h.streamCalls, 0)
+})
+
+test('evaluator: run_code is not taken over by the basic fast-path', async () => {
+  // `pwd && echo hi` would match the basic fast-path as a shell command, but a
+  // top-level run_code program is owned by the code-structure gate and must
+  // fall through to the classifier when it is not recognized.
+  const h = makeHarness()
+  const verdict = await h.evaluate({ name: 'run_code', arguments: { code: 'pwd && echo hi' } })
+  assert.notEqual(verdict.source, 'read-only-commands')
+  assert.equal(verdict.kind, 'allow')
+  assert.equal(verdict.source, 'classifier')
+  assert.equal(h.streamCalls, 1)
+})
+
 test('evaluator: session memory hit approves without calling the LLM', async () => {
   const memory = createSmartSessionMemory(60_000)
   const args = { command: 'npm test' }
@@ -262,7 +308,7 @@ test('evaluator: LLM ask → ask (memory NOT written)', async () => {
 
 test('evaluator: missing llm seam → ask (fail-safe)', async () => {
   const h = makeHarness({ llmAvailable: false })
-  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(verdict.kind, 'ask')
   assert.equal(verdict.detail, 'llm-unavailable')
 })
@@ -272,7 +318,7 @@ test('evaluator: missing default-model + user did not override → ask (no-defau
     configOverrides: { smartProvider: null, smartModel: null },
     defaultModel: undefined,
   })
-  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(verdict.kind, 'ask')
   assert.equal(verdict.detail, 'no-default-model')
 })
@@ -285,7 +331,7 @@ test('evaluator: default-model fallback when user left provider/model blank', as
     configOverrides: { smartProvider: null, smartModel: null },
     defaultModel,
   })
-  await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(h.lastSelection?.provider, 'fallback-provider')
   assert.equal(h.lastSelection?.model, 'fallback-model')
 })
@@ -298,7 +344,7 @@ test('evaluator: user override beats default-model fallback', async () => {
     configOverrides: {},
     defaultModel,
   })
-  await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(h.lastSelection?.provider, 'mock-provider')
   assert.equal(h.lastSelection?.model, 'mock-model')
 })
@@ -317,7 +363,7 @@ test('evaluator: lifetime signal pre-aborted → ask with detail=unloaded', asyn
   const controller = new AbortController()
   controller.abort(new Error('plugin unloading'))
   const h = makeHarness({ lifetimeSignal: controller.signal })
-  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(verdict.kind, 'ask')
   assert.equal(verdict.detail, 'unloaded')
   assert.equal(h.streamCalls, 0, 'lifetime-aborted evaluator must skip the LLM entirely')
@@ -329,7 +375,7 @@ test('evaluator: stream that throws → ask with llm-error detail', async () => 
       throw new Error('boom')
     },
   })
-  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(verdict.kind, 'ask')
   assert.match(verdict.detail ?? '', /llm-error/)
 })
@@ -344,7 +390,7 @@ test('evaluator: stream that emits tool-call → ask with detail=tool-call', asy
     yield { type: 'finish', reason: { kind: 'stop' } }
   })()
   const h = makeHarness({ streamFactory: () => toolCallStream })
-  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(verdict.kind, 'ask')
   assert.equal(verdict.detail, 'tool-call')
 })
@@ -359,7 +405,7 @@ test('evaluator: tooLong user message → ask, no LLM call', async () => {
     },
   }]
   const h = makeHarness({ sessionEvents: events })
-  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(verdict.kind, 'ask')
   assert.equal(verdict.detail, 'latest-user-message-too-long')
   assert.equal(h.streamCalls, 0, 'tooLong guard must skip the LLM call')
@@ -398,7 +444,7 @@ test('evaluator: under-budget user message reaches the LLM normally', async () =
     },
   }]
   const h = makeHarness({ sessionEvents: events })
-  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(verdict.kind, 'allow')
   assert.equal(h.streamCalls, 1)
 })
@@ -420,7 +466,7 @@ test('evaluator: classifier ask verdict carries the host-default fallback model'
     defaultModel,
     streamFactory: () => textStream('{"verdict":"ask"}'),
   })
-  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(verdict.kind, 'ask')
   assert.deepEqual(verdict.selection, { provider: 'fallback-provider', model: 'fallback-model' })
 })
@@ -466,7 +512,7 @@ test('evaluator: short-circuit verdicts carry no model selection', async () => {
     configOverrides: { smartProvider: null, smartModel: null },
     defaultModel: undefined,
   })
-  const noModelVerdict = await noModel.evaluate({ name: 'bash', arguments: { command: 'ls' } })
+  const noModelVerdict = await noModel.evaluate({ name: 'bash', arguments: { command: 'npm test' } })
   assert.equal(noModelVerdict.kind, 'ask')
   assert.equal(noModelVerdict.selection, undefined)
 })

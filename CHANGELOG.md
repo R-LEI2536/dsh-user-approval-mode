@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Read-only basic command fast-path.** A new independent layer
+  (`src/read-only-commands.ts`) auto-allows strictly parsed `pwd`, `ls`, and
+  `find` chains (plus `echo` links) under `request`, `auto-edit`, and `smart`.
+  `find` is checked position by position against a whitelist of read-only
+  predicates and operators; write/execute actions, unknown predicates,
+  abbreviations, missing operands, parentheses, and backslash escapes keep
+  asking. The existing read-only git layer is unchanged, and the two layers do
+  not cross-match: a mixed chain such as `git status && pwd` still asks.
+- **`readOnlyCommands` setting.** New volatile boolean (default `true`) on the
+  settings page under "只读基础命令 / Read-only basic commands"; turning it off
+  restores "shell always asks" for the basic commands. Allowed calls log
+  `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`.
+- Documentation: READMEs, CONTEXT, the bundled shell-style skill, and
+  `docs/adr/0005-read-only-basic-command-layer.md`.
+
+### Verified
+
+- `pnpm typecheck`, 222 tests, and `pnpm build` pass in the feature
+  worktree; `lib/` was regenerated.
+
 ## [0.17.1] - 2026-12-20
 
 ### Changed

@@ -1,16 +1,16 @@
 ---
 name: dsh-approval-shell-style
-description: Load before writing git inspection or commit-review commands in a session with dsh-user-approval, and whenever an approval prompt blocks shell work or a command was rejected. It gives the command shapes the read-only git fast path accepts (git and echo segments only, no quotes, redirects, non-git pipes, or cd) and the inspection that always-allowed read-only tools cover instead. Not for changing the plugin's code.
-whenToUse: Before writing git status/log/diff/show or review commands under dsh-user-approval, after an approval prompt or a rejected command, or when another skill needs an approval-friendly command style.
+description: Load before writing git inspection, pwd/ls/find, or commit-review commands in a session with dsh-user-approval, and whenever an approval prompt blocks shell work or a command was rejected. It gives the command shapes the read-only git and basic-command fast paths accept (git, pwd, ls, find and echo segments; no redirects, mixed chains, or cd) and the always-allowed read-only tools that cover inspection instead. Not for changing the plugin's code.
+whenToUse: Before writing git status/log/diff/show, pwd/ls/find, or review commands under dsh-user-approval, after an approval prompt or a rejected command, or when another skill needs an approval-friendly command style.
 ---
 
 # Approval-friendly shell style
 
-This skill ships with the `dsh-user-approval` plugin. When the plugin is mounted, every tool call is classified by tool family: read-only tools are allowed in every mode; the shell family asks for approval in `request` and `auto-edit`; and a strict read-only git fast path (`readOnlyGitCommands`, on by default) skips that prompt.
+This skill ships with the `dsh-user-approval` plugin. When the plugin is mounted, every tool call is classified by tool family: read-only tools are allowed in every mode; the shell family asks for approval in `request` and `auto-edit`; and two strict read-only fast paths (`readOnlyGitCommands` and `readOnlyCommands`, both on by default) skip that prompt.
 
 ## 1. Prefer the always-allowed tools
 
-Use `read`, `glob`, `grep`, `list_directory`, `read_image`, and `todo_write` for inspection: they never prompt. `cat`, `ls`, `head`, and `tail` are shell-family commands and do prompt.
+Use `read`, `glob`, `grep`, `list_directory`, `read_image`, and `todo_write` for inspection: they never prompt. `cat`, `head`, and `tail` are shell-family commands and do prompt; plain `pwd` / `ls` / `find` may pass the basic fast path in section 3.
 
 ## 2. The read-only git fast path
 
@@ -32,7 +32,21 @@ A command skips approval only when every condition holds:
 
 **Common forms that drop back to approval:** `git log --format='%h %s'` (quotes), `git status 2>&1` (redirection), `git log | head` (non-git consumer), `cd repo && git status` (`cd`), `git -C "a b" status` (quoted path), `git grep` / `git check-ignore` / `git config` / `git cat-file` (not in the table), `git ls-remote` (network), and every writing subcommand.
 
-## 3. Recipes
+## 3. The read-only basic-command fast path
+
+A command skips approval only when every segment is a literal `pwd`, `ls`, or `find` invocation, or an `echo` line, and:
+
+1. The whole text contains none of: `<` `>` (redirection), `$`, a backtick, `(`, `)`, `{`, `}`, a backslash, CR, or NUL. Splitting on `;` `&` `|` or newline is not quote-aware, and an empty segment rejects the chain.
+2. `pwd` and `ls` accept any tokenized arguments. Arguments may use single/double quotes (quotes group and are removed, adjacent fragments concatenate); an unclosed quote disqualifies the segment.
+3. `find` accepts leading `-H` / `-L` / `-P`, starting paths, then only these expression tokens:
+   - Zero-argument: `-true` `-false` `-empty` `-nouser` `-nogroup` `-readable` `-writable` `-executable` `-print` `-print0` `-ls` `-prune` `-quit`, and operators `!` `-not` `,` `-a` `-and` `-o` `-or`.
+   - One-argument (the next token is the operand): `-name` `-iname` `-path` `-ipath` `-wholename` `-iwholename` `-regex` `-iregex` `-lname` `-ilname` `-type` `-xtype` `-size` `-mtime` `-mmin` `-atime` `-amin` `-ctime` `-cmin` `-newer` `-anewer` `-cnewer` `-user` `-group` `-uid` `-gid` `-perm` `-links` `-inum` `-samefile` `-fstype` `-maxdepth` `-mindepth` `-used` `-printf`, plus `-newerXY` forms such as `-newermt`.
+4. `find` write/execute actions (`-delete` `-exec` `-execdir` `-ok` `-okdir` `-fprint*` `-fls` `-D` `-O` `-files0-from`), unknown predicates, abbreviations, missing operands, parentheses, and backslash escapes are rejected.
+5. The two fast paths do not cross-match: `git status && pwd` matches neither and asks. `sudo ls`, `/bin/ls`, `"ls" -la`, `cd / && ls`, `ls > out`, and `ls | head` also ask.
+
+Examples that pass: `pwd -P`, `ls -la /tmp`, `ls "dir name"`, `find . -maxdepth 2 -type f -name "*.md"`, `find . -name "-delete"`, `find . -type f -name "*.ts" -print0`, `pwd && echo "=== x ===" && ls && find . -name "*.ts"`.
+
+## 4. Recipes
 
 ```bash
 # Workspace overview
@@ -55,32 +69,34 @@ git -C /path/to/repo status --short
 - Put several read-only commands on separate lines instead of one long `&&` chain; both are free, and the newlines are easier to read.
 - `git branch --list <pattern>` has a positional argument and prompts; list all branches and filter with the grep tool instead.
 
-## 4. Prompts that are expected
+## 5. Prompts that are expected
 
 `git add`, `git commit` (including heredocs), `git switch` / `checkout`, `git merge` / `rebase` / `reset`, `git push` / `fetch` / `pull` / `ls-remote`, `git apply`, `git check-ignore`, `git diff > file`, `node` / `pnpm` / `npm` / `python` scripts, and `cat` / `ls` / `head` all prompt. This is the gate working as designed: do not decompose a write into odd forms, pipe around it, or reach for `sandbox_permissions` just to avoid a prompt.
 
-## 5. After a rejection
+## 6. After a rejection
 
 - Do not retry the same command, and do not rerun the same work under another form.
-- Try a grammar fix first: drop quotes, pipes, redirection, or `cd`, and switch to quote-free flags. A read-only git chain that now parses goes back through the fast path.
+- Try a grammar fix first: drop quotes, pipes, redirection, or `cd`, and switch to quote-free flags. A read-only git or basic-command chain that now parses goes back through the fast path.
 - When the call really needs to write, reach the network, or escalate, say so and let the user decide.
 - `sandbox_permissions` is only valid together with `justification`; omit both when approvals are disabled.
 - If a command did not run, report that it was not verified — never invent its output.
 
-## 6. PTC preset sessions
+## 7. PTC preset sessions
 
 In a session on the `ptc` agent preset the model can call only `run_code`; the other tools are reachable only as `tools.*` bindings inside the program. The gate applies at both levels:
 
 - A top-level `run_code` passes without a prompt when the program is pure `tools.*` calls plus the variables and `return` that receive their results, or — while the `runCodePureExpressions` switch is on (default) — recognized computation: call-free pure expressions (arithmetic, comparisons, template assembly, literal-index reads), control flow (`if` / `for` / `while` / `switch` / `try`, bodies checked the same way), and whitelisted builtin methods (`.map` / `.slice` / `.sort` / `Object.keys` / `JSON.parse` / …) whose callbacks are checked the same way. A `tools.*` call stays gated wherever it hides; anything else — imports, any call not on the whitelist, `new`, dynamic member access, or a binding that shadows `tools` — makes the whole program prompt under request and auto-edit; smart mode fast-allows the recognized shapes before the classifier and sends the rest through it. A top-level prompt carries a `[code: …]` summary of the program.
-- Every `tools.write` / `tools.bash` / `tools.read` sub-call passes exactly the gate described above, under its real tool name. So the same rules apply: prefer `tools.read` / `tools.glob` / `tools.grep` over `tools.bash`, and keep `tools.bash` command text inside the read-only git grammar.
+- Every `tools.write` / `tools.bash` / `tools.read` sub-call passes exactly the gate described above, under its real tool name. So the same rules apply: prefer `tools.read` / `tools.glob` / `tools.grep` over `tools.bash`, and keep `tools.bash` command text inside the read-only fast-path grammar.
 - A PTC sub-call's approval prompt adds a `[args: …]` summary (the command or path, one line, up to 200 characters) because the host dialog cannot render a nested call's arguments. Read it before approving. A mixed program that prompted at the top level prompts again per gated sub-call; that double prompt is by design, not a bug to code around.
 - A rejected sub-call raises `ToolCallError` for that binding only. Catch it, do not retry the same call in another shape, and report what was not verified.
 - Approval prompts wait inside the `run_code` run budget (default 120 s, capped at 600 s). Batch a program's gated calls instead of queueing many prompts, or the run can end while it waits.
 - A direct `import('node:fs')` / `node:child_process` inside the program skips the sub-call gate and is bounded only by the sandbox. Under request / auto-edit it now stops the whole program at a top-level prompt instead of running silently — do not use it to route around a prompt.
 
-## 7. Self-check
+## 8. Self-check
 
-- Is every segment a read-only `git` subcommand or an `echo`?
+- Is every segment a read-only `git` subcommand, a `pwd` / `ls` / `find` invocation, or an `echo`?
+- For `find`: only whitelisted predicates and operators, no write/execute actions, no parentheses or backslash escapes?
+- Any mixed chain across the git and basic layers (`git status && pwd`)?
 - Any quotes inside a git segment? Any redirection, `$`, backtick, or parentheses anywhere?
 - Any non-git pipe consumer (`head`, `cat`, `grep`)?
 - Any `cd`, `sudo`, `env`, `sh -c`, `-c`, or `--git-dir` in the command?
@@ -88,6 +104,6 @@ In a session on the `ptc` agent preset the model can call only `run_code`; the o
 
 ## Maintenance
 
-The behaviour source is this plugin's `src/read-only-git.ts`; its rationale and accepted boundaries are in `docs/adr/0003-read-only-command-fast-path.md`. PTC-preset behaviour and its limits are in `docs/adr/0004-run-code-is-a-transport.md`. Keep this skill in sync when the parser changes. An approved chain is logged as `[dsh-user-approval[read-only-git]] decision=allow detail=<label>`.
+The behaviour sources are this plugin's `src/read-only-git.ts` and `src/read-only-commands.ts`; their rationale and accepted boundaries are in `docs/adr/0003-read-only-command-fast-path.md` and `docs/adr/0005-read-only-basic-command-layer.md`. PTC-preset behaviour and its limits are in `docs/adr/0004-run-code-is-a-transport.md`. Keep this skill in sync when either parser changes. An approved chain is logged as `[dsh-user-approval[read-only-git]] decision=allow detail=<label>` or `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`.
 
 `description` is the only trigger surface. The session catalog renders `- \`name\`: description` and nothing else: whitespace is collapsed, and the text is truncated with `...` past `catalogDescriptionMaxLength` (500 characters by default in `tool-skill`). `whenToUse` is stored and shown in the UI, but it never reaches the model's decision, so a cue that lives only there is a cue that never fires. Keep the situation that should make an agent load this skill in the first clause of `description`, and keep the whole line under 500 characters.

@@ -158,7 +158,7 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => onConnectionReset.call(ctx, 'connection/reset', () => { directory.reset() }), 'dsh-user-approval: connection generation')
   ctx.effect(() => () => { directory.dispose() }, 'dsh-user-approval: model directory')
 
-  // ── Settings page (full-page editor for the ten user-editable fields) ────
+  // ── Settings page (full-page editor for the eleven user-editable fields) ────
   // The page lives at the bottom of the sidebar (`order: 1100`, after the
   // Plugins section). It binds the plugin entry's volatile Config via
   // `configForms.get`; user edits go through `form.set`/`form.unset` and are
