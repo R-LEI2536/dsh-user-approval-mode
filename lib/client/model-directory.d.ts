@@ -2,7 +2,7 @@
  * Live model directory for the smart-classifier pickers.
  *
  * The Host already projects its LLM registry into a browser catalogue
- * (`remote.session.modelCatalog()`): every registered provider with the models
+ * (`remote.models.catalog()`): every registered provider with the models
  * it advertises, plus the deployment default selection and per-provider
  * failures. That catalogue is a fact about the running Host, not a settings
  * value, so it does not ride `configForms` — the page re-reads it after an
@@ -77,7 +77,7 @@ export declare class SmartModelDirectoryController implements SmartModelDirector
     private generation;
     private disposed;
     /**
-     * @param ctx - the client context, whose `remote.session` namespace answers
+     * @param ctx - the client context, whose `remote.models` namespace answers
      *   the Host model catalogue.
      */
     constructor(ctx: ClientContext);

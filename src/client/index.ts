@@ -62,7 +62,7 @@ const ENTRY_ID = 'dsh-user-approval-mode'
 const SETTINGS_ORDER = 1100
 
 /** Required services: slot registry, commands Remote, locale registry, configuration forms. */
-export const inject = ['slots', 'remote', 'remote.commands', 'remote.session', 'locale', 'configForms']
+export const inject = ['slots', 'remote', 'remote.commands', 'remote.models', 'locale', 'configForms']
 
 /**
  * Per-session mode cache for the chip — a first-paint hint, not the source of

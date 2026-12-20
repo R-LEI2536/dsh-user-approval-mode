@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **The Smart classifier model directory loads against DSH `0.3.0-rc.4`.**
+  `src/client/model-directory.ts` now calls `ctx.remote.models.catalog()`
+  instead of the removed `remote.session.modelCatalog()`, and its `load()`
+  catches both synchronous throws and rejected promises, publishing
+  `status: 'error'` while keeping existing groups instead of leaving the
+  settings page stuck on "loading". `src/client/index.ts` injects
+  `remote.models`; the Provider / Model / Reasoning pickers load again.
+  Verified with `pnpm typecheck`, `pnpm test`, and `pnpm build`; live
+  `0.3.0-rc.4` host verification remains pending.
+
 ## [0.17.1] - 2026-12-20
 
 ### Changed
