@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Reject policy",
+    "description": "Rewrite the message the model sees after you reject a tool call, and choose whether the turn stops or continues."
+  }
+}

@@ -1,6 +1,28 @@
-# dsh-user-approval-mode
+# dsh-user-approval
 
-Approval-mode policy plugin for DeepSeek Harness. Decides, per tool call, whether the user must approve before execution. Sits at `tools/pre-execute` and returns `{ kind: 'ask' }` when the active mode and the tool's family together demand approval.
+User approval bundle for DeepSeek Harness. The root shell (`dsh-user-approval`) registers no host event or client surface; its `cordis.patch.yml` inserts two independently switchable component rows: **Approval modes** (`dsh-user-approval-mode`) and **Reject policy** (`dsh-user-approval-reject`). The approval-mode component sits at `tools/pre-execute` and returns `{ kind: 'ask' }` when the active mode and the tool's family together demand approval; the reject-policy component listens to rejections at `tools/post-execute` and decides whether to rewrite the denial text and stop the next `agent/pre-step`.
+
+## Packages
+
+**Bundle shell (`dsh-user-approval`)**:
+Repository root. `src/index.ts` is an empty entry (`export {}`). Owns the bundle identity: `dsh.bundle.patch` (`./cordis.patch.yml`), localized bundle title/description with `meta.detail: "docs/DETAIL.md"`, `icon.svg`, `docs/DETAIL.md`, `docs/preview.svg`, and workspace dependencies `dsh-user-approval-mode` + `dsh-user-approval-reject`. Its `files` whitelist carries `lib/`, `cordis.patch.yml`, `locale/*.json`, `icon.svg`, and `docs`. The patch inserts row id `dsh-user-approval-mode` (name `dsh-user-approval-mode`) and row id `reject-policy` (name `dsh-user-approval-reject`).
+_Avoid_: calling the shell "approval-mode plugin"; the bundle name is `dsh-user-approval`.
+
+**Approval modes component (`dsh-user-approval-mode`)**:
+Workspace package at `packages/dsh-user-approval-mode`. Carries the approval-mode host gate, settings UI, composer **Approval** chip (slot id `approval-mode`), command `/approval-mode`, session mode storage, smart classifier, and the bundled `dsh-approval-shell-style` skill. It no longer owns the bundle patch or bundle meta.
+
+**Reject policy component (`dsh-user-approval-reject`)**:
+Workspace package at `packages/dsh-user-approval-reject`. Host half listens at `tools/post-execute` for structured rejection and at `agent/pre-step` to stop the turn. Client half registers the Plugins-page row configuration card (`plugins.row.config`, key `dsh-user-approval#reject-policy`) and the composer **Reject policy** chip (`conversation.input.left`, id `reject-policy`, order 20, after the approval chip). Retains the English/Chinese labels 「拒绝策略」/ "Reject policy" and the existing chip style.
+
+**Reject policy settings namespace `reject-policy`**:
+Namespace shared by the reject component's composer chip, Plugins config card, host Config, and profile patch row id `reject-policy`. The Plugins row config key is `dsh-user-approval#reject-policy` (`<shell package>#<row id>`). Runtime edits are profile-wide and write the profile `cordis.patch.yml`; invalid writes are refused by the component's Config schema.
+
+**On reject** (`onReject`):
+The profile-wide reject behavior setting, type `'stop' | 'continue'`, default `'stop'`. `'stop'` rewrites any configured denial text and blocks the next agent step with `{ kind: 'reject' }`; `'continue'` only rewrites the denial text and lets the model continue. The composer chip toggles `stop` ↔ `continue` in place; the Plugins card carries the same field and Save / Discard. The volatile Config fields are `onReject`, `stopOnRejectTools`, and `messages`; `defaultMessage` remains plain config. `stopOnRejectTools` empty means every tool; `messages` keys override per tool and `defaultMessage` supports `{tool}` / `{name}` substitution.
+
+**Reject detection**:
+Inspection is structured-identity only: a result is a rejection only when `error.info.name === 'ApprovalError'` and `error.info.code === 'APPROVAL_REJECTED'`. `APPROVAL_CANCELLED` and `APPROVAL_UNAVAILABLE` never trigger rewriting or turn stop; denials without `error.info` (pre-`0.2.2-rc.3` hosts) are unsupported. The drift check `packages/dsh-user-approval-reject/scripts/check-official-template.ts` pins the two upstream constants and runs inside the reject package `test` script and workspace `pnpm test`.
+_Avoid_: message-text matching as a fallback; upstream wording is not a contract.
 
 ## Language
 
@@ -151,10 +173,12 @@ Peer ranges target the DSH `0.3.0-rc.2+` line (17 dsh peers, all `^0.3.0-rc.2`; 
 
 ## Distribution
 
-Published on GitHub only (`dsh plugin --profile web add github:R-LEI2536/dsh-user-approval-mode`), never on a registry. Two consequences shape the repository.
+Published on GitHub only (`dsh plugin --profile web add github:R-LEI2536/dsh-user-approval-mode`), never on a registry. The root shell and both workspace component packages are versioned together, and their build outputs are committed under the root `lib/`, `packages/dsh-user-approval-mode/lib/`, and `packages/dsh-user-approval-reject/lib/`.
 
-**The built `lib/` is committed.** A git-hosted dependency is fetched and packed: whatever the checkout holds is what the user runs, and nothing builds it afterwards. `prepare` is therefore deliberately absent from `package.json` — pnpm runs a git dependency's `prepare` inside the fetched checkout, which would pull the whole devDependency tree (native `lightningcss` binary included), need authorization for a dependency build script, and hinge on the user's registry accepting this repo's lockfile: the market's `git-prepare-not-allowed` / `git-prepare-failed` corridor. The bundle is built here (`pnpm build`), committed, and used as-is — so a `src/` edit, a rebuild and the `lib/` commit belong to the same change. `.gitattributes` pins `lib/**` to `-text`, because a Windows checkout with `core.autocrlf=true` would otherwise rewrite the committed bytes into a "modified" state.
+**The built `lib/` is committed in all three packages.** A git-hosted dependency is fetched and packed: whatever the checkout holds is what the user runs, and nothing builds it afterwards. `prepare` is therefore deliberately absent from `package.json` — pnpm runs a git dependency's `prepare` inside the fetched checkout, which would pull the whole devDependency tree (native `lightningcss` binary included), need authorization for a dependency build script, and hinge on the user's registry accepting this repo's lockfile: the market's `git-prepare-not-allowed` / `git-prepare-failed` corridor. Run `pnpm build` at the workspace root; it builds both components and then the shell, and the resulting `lib/` directories are committed and used as-is — so a `src/` edit in any package, a rebuild and the matching `lib/` commit belong to the same change. `.gitattributes` pins `lib/**` to `-text`, because a Windows checkout with `core.autocrlf=true` would otherwise rewrite the committed bytes into a "modified" state.
 
-**`files` must list `cordis.patch.yml`.** DSH treats a bundle's patch file as required: `loadOverlayPatches` throws when it cannot be read, `loadProfileDirectory` catches that and records the bundle in `skippedBundles`, and the only trace is one `skipping profile bundle` line on stderr. A `files` whitelist holding just `lib/` drops the patch from the packed package, and the bundle then mounts nothing at all — no approval-mode chip, no settings section. Same symptom as a missing `lib/`, different cause; both are install-path defects that `src/` cannot show.
+**`files` must list `cordis.patch.yml`.** DSH treats a bundle's patch file as required: `loadOverlayPatches` throws when it cannot be read, `loadProfileDirectory` catches that and records the bundle in `skippedBundles`, and the only trace is one `skipping profile bundle` line on stderr. A `files` whitelist holding just `lib/` drops the patch from the packed package, and the bundle then mounts nothing at all — no approval-mode chip, no reject chip, no settings section. Same symptom as a missing `lib/`, different cause; both are install-path defects that `src/` cannot show.
 
-**`files` must list `skills/`.** The bundled skill is read from the package when the provider registers. A whitelist that drops `skills/` still loads the plugin and keeps the gate working, but `registerApprovalShellSkill` logs `approval shell style skill unavailable` and contributes no skill — the same install-path class as the missing patch, and why `test/approval-skill.test.ts` pins the whitelist entry instead of trusting the layout.
+**`files` must list `skills/`.** The bundled skill is read from the approval-mode package when the provider registers. A whitelist that drops `skills/` still loads the plugin and keeps the gate working, but `registerApprovalShellSkill` logs `approval shell style skill unavailable` and contributes no skill — the same install-path class as the missing patch, and why `packages/dsh-user-approval-mode/test/approval-skill.test.ts` pins the whitelist entry instead of trusting the layout.
+
+**Bundle detail page files.** The root shell's localized `meta.title` and `meta.description` come from `locale/en.json` and `locale/zh.json`; `meta.detail` points at `docs/DETAIL.md`, which is listed together with `docs` in the shell's `files` whitelist. `docs/DETAIL.md` embeds `docs/preview.svg`, a self-contained text-free 640×300 SVG using inline attributes only. Both component packages also ship `icon.svg` and `locale/en.json` + `locale/zh.json` with `meta.title` and `meta.description`.

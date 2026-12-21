@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="Approval mode and reject policy chips beside the bundle's two components">
+  <rect width="640" height="300" fill="#eef2f9"/>
+  <rect x="32" y="32" width="576" height="236" rx="22" fill="#ffffff" stroke="#d7dfee" stroke-width="2"/>
+
+  <!-- Composer tool row with the two chips -->
+  <rect x="54" y="120" width="250" height="108" rx="18" fill="#f7f9fd" stroke="#dbe3f1" stroke-width="2"/>
+  <rect x="74" y="140" width="118" height="10" rx="5" fill="#d9e2f0"/>
+  <rect x="74" y="158" width="170" height="8" rx="4" fill="#e6ecf6"/>
+  <rect x="70" y="180" width="92" height="32" rx="16" fill="#e7edff" stroke="#b8c8f7" stroke-width="1.5"/>
+  <path d="M84 192.5 88.5 196l7-7" fill="none" stroke="#1f9d74" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="101" y="191" width="46" height="8" rx="4" fill="#4a63d8"/>
+  <rect x="174" y="180" width="112" height="32" rx="16" fill="#e8f6ef" stroke="#b5dfca" stroke-width="1.5"/>
+  <circle cx="190" cy="196" r="6" fill="none" stroke="#4a63d8" stroke-width="2"/>
+  <path d="m186.2 192.2 7.6 7.6" fill="none" stroke="#4a63d8" stroke-width="2" stroke-linecap="round"/>
+  <rect x="205" y="192" width="64" height="8" rx="4" fill="#1f9d74"/>
+
+  <!-- Bundle page card with two independently switchable components -->
+  <rect x="332" y="56" width="252" height="188" rx="18" fill="#f7f9fd" stroke="#dbe3f1" stroke-width="2"/>
+  <rect x="356" y="78" width="104" height="11" rx="5.5" fill="#c8d5ea"/>
+  <rect x="356" y="98" width="164" height="7" rx="3.5" fill="#e3eaf5"/>
+
+  <rect x="354" y="124" width="208" height="46" rx="12" fill="#ffffff" stroke="#dde5f2" stroke-width="1.5"/>
+  <rect x="368" y="136" width="22" height="22" rx="7" fill="#e7edff"/>
+  <path d="M374 147.5 378 151l6-6.5" fill="none" stroke="#1f9d74" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="400" y="141" width="80" height="8" rx="4" fill="#54627a"/>
+  <rect x="400" y="154" width="108" height="6" rx="3" fill="#dfe6f2"/>
+  <rect x="524" y="139" width="26" height="14" rx="7" fill="#4a63d8"/>
+  <circle cx="543" cy="146" r="5" fill="#ffffff"/>
+
+  <rect x="354" y="180" width="208" height="46" rx="12" fill="#ffffff" stroke="#dde5f2" stroke-width="1.5"/>
+  <rect x="368" y="192" width="22" height="22" rx="7" fill="#e8f6ef"/>
+  <circle cx="379" cy="203" r="5.5" fill="none" stroke="#4a63d8" stroke-width="1.7"/>
+  <path d="m375.2 199.2 7.6 7.6" fill="none" stroke="#4a63d8" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="400" y="197" width="64" height="8" rx="4" fill="#54627a"/>
+  <rect x="400" y="210" width="92" height="6" rx="3" fill="#dfe6f2"/>
+  <rect x="524" y="195" width="26" height="14" rx="7" fill="#4a63d8"/>
+  <circle cx="543" cy="202" r="5" fill="#ffffff"/>
+
+  <!-- Link arrow from the composer chips to the component card -->
+  <path d="M310 176h12m0 0-6-6m6 6-6 6" fill="none" stroke="#8fa3c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

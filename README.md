@@ -1,12 +1,14 @@
-# dsh-user-approval-mode
+# dsh-user-approval
 
-**Version 0.19.0** | [中文](./README.zh.md)
+**Version 0.20.0** | [中文](./README.zh.md)
 
-User approval modes plugin for DeepSeek Harness. Five session-scoped modes control when tools require user confirmation before execution.
+User approval bundle for DeepSeek Harness. One bundle (`dsh-user-approval`) ships two components: **Approval modes** (`dsh-user-approval-mode`) controls when tools require confirmation, and **Reject policy** (`dsh-user-approval-reject`) controls what the model sees after you reject a tool call and whether that rejection also ends the current turn.
 
 ## Features
 
 - **Five approval modes**: `request`, `auto-edit`, `smart`, `yolo`, and `off`.
+- **Two independently switchable components in one bundle**: the Plugins page detail lists **Approval modes** and **Reject policy** under the `dsh-user-approval` bundle, each with its own icon, localized title/description, and switched state.
+- **Reject policy rewriting and turn stop**: the `onReject` setting (`'stop'` default, or `'continue'`) decides whether a rejected tool call ends the turn, while `messages` / `defaultMessage` rewrite the denial text and `stopOnRejectTools` scopes the behavior. The composer keeps both chips — **Approval** and **Reject policy** — and the Plugins page gives the reject row a configuration card.
 - **Web UI selector and command**: switch modes from the chip under the composer or with `/approval-mode`.
 - **Settings page**: edit tool family lists, sandbox policy, approval template, and the smart-classifier route without restarting DSH.
 - **Smart shell classifier**: a five-step pipeline (danger list → read-only git and basic-command fast paths → session memory → LLM classifier → fail-safe) that auto-approves routine shell calls.
@@ -16,6 +18,17 @@ User approval modes plugin for DeepSeek Harness. Five session-scoped modes contr
 - **Bundled skill**: ships `dsh-approval-shell-style`, which shows the agent which commands are approval-friendly.
 - **Sandbox integration**: switching modes writes the mode's configured sandbox policy.
 - **Durable session state**: each session's mode is stored in the optional `user_approval_mode` storage domain and restored after DSH restart when the host mounts `storageDomain`; the in-memory map remains the live cache and fallback, and records left by sessions that no longer exist are pruned in the background on activation.
+- **Drift guard**: the migrated rejection tests (8 cases, 27 assertions) and the `ApprovalError` / `APPROVAL_REJECTED` drift check run as part of the workspace `pnpm test`.
+
+## Workspace Packages
+
+| Package | Directory | Role |
+|---------|-----------|------|
+| `dsh-user-approval` | repository root | Bundle shell: bundle title/description, icon, preview detail, and `cordis.patch.yml` inserting both component rows. Its entry exports nothing and registers no host or client behavior. |
+| `dsh-user-approval-mode` | `packages/dsh-user-approval-mode` | Approval modes host gate, settings page, composer **Approval** chip, session mode storage, smart classifier, and the bundled shell-style skill. |
+| `dsh-user-approval-reject` | `packages/dsh-user-approval-reject` | Reject policy host waterfall, composer **Reject policy** chip, and the Plugins-page row configuration card. |
+
+All three packages live in the pnpm workspace (`pnpm-workspace.yaml`, `packages/*`) and are versioned together. The root manifest declares both components as workspace dependencies, and each package commits its built `lib/` output.
 
 ## Approval Modes
 
@@ -45,16 +58,22 @@ The modes are inspired by [Qwen Code](https://github.com/QwenLM/Qwen-Code).
 dsh plugin --profile web add github:R-LEI2536/dsh-user-approval-mode
 ```
 
-The built bundle (`lib/`) is committed, so a GitHub install needs no build step: DSH reads `lib/index.js` and `lib/client.js` directly from the checkout.
+The built outputs (`lib/`) of the shell and both component packages are committed, so a GitHub install needs no build step: DSH reads each package's `lib/index.js` and (for components) `lib/client.js` directly from the checkout.
 
 ### From Local Directory (Development)
 
 ```bash
 pnpm install && pnpm build
-dsh plugin --profile web add /path/to/dsh-user-approval-mode
+dsh plugin --profile web add /path/to/dsh-user-approval
 ```
 
-A local install points DSH at this directory and nothing builds it for you. Run `pnpm build` after cloning and after every change under `src/`; otherwise the Web UI keeps serving the previous bundle.
+The repository is the `dsh-user-approval` bundle shell; the two components are workspace packages under `packages/`. Run `pnpm build` after cloning and after every change under any package's `src/`; otherwise the Web UI keeps serving the previous bundle. Tests and typechecks run across all three packages:
+
+```bash
+pnpm test        # approval-mode tests + reject-policy tests and drift guard
+pnpm typecheck   # both component test configs + shell
+pnpm build       # both components + shell
+```
 
 Requires **DSH ≥ 0.3.0-rc.2**. Release history is in [CHANGELOG.md](./CHANGELOG.md); version-specific audits are in [`docs/`](./docs/).
 
@@ -79,6 +98,8 @@ The mode selector is the chip under the chat input box in DSH Web. It shows the 
 
 Open **Settings → Approval Modes**. The page exposes the tool family lists, the `readOnlyGitCommands`, `readOnlyCommands`, and `runCodePureExpressions` switches, `sandboxDefaults` for each non-`off` mode, the approval prompt template, and the smart-classifier provider/model/effort pickers. Editable fields are **live** — they apply on the next tool call, with no restart — and **Reset** removes the user override.
 
+The reject policy component is configured from the **Reject policy** row on the **Plugins** page (the row's Configure control opens its card) or live from the **Reject policy** composer chip. Its settings namespace is `reject-policy` and its Plugins row config key is `dsh-user-approval#reject-policy`.
+
 Values resolve in three layers:
 
 ```
@@ -97,15 +118,17 @@ Basic use (all defaults):
 
 ```yaml
 - insert:
-    - id: approval-modes
+    - id: dsh-user-approval-mode
       name: dsh-user-approval-mode
+    - id: reject-policy
+      name: dsh-user-approval-reject
 ```
 
 Custom example:
 
 ```yaml
 - insert:
-    - id: approval-modes
+    - id: dsh-user-approval-mode
       name: dsh-user-approval-mode
       config:
         default: auto-edit
@@ -121,11 +144,11 @@ Custom example:
 Disable the plugin:
 
 ```yaml
-- id: approval-modes
+- id: dsh-user-approval-mode
   disabled: true
 ```
 
-The schema defaults live in `src/index.ts`; the shipped bundle patch [`cordis.patch.yml`](./cordis.patch.yml) repeats them.
+The schema defaults live in `packages/dsh-user-approval-mode/src/index.ts`; the shipped bundle patch [`cordis.patch.yml`](./cordis.patch.yml) repeats them and inserts the reject row with its defaults.
 
 ### Tool Families and Defaults
 
@@ -143,7 +166,7 @@ All 17 `mnemon_*` tools from `dsh-mnemon` ship auto-allowed; tool names a host d
 
 `apply_patch` is not in the default edit list. DSH 0.3 registers it by default when `edit` is enabled; add `apply_patch` to `editTools`, otherwise it falls through to `unclassified: ask`.
 
-The four lists are pinned by `test/tool-family-defaults.test.ts`.
+The four lists are pinned by `packages/dsh-user-approval-mode/test/tool-family-defaults.test.ts`.
 
 ### Configuration Options
 
@@ -211,6 +234,36 @@ A shell command is exempt only when every link is a strictly parsed `pwd`, `ls`,
 - **Switch**: turn `readOnlyCommands` off to restore "shell always asks" under `request` and `auto-edit` (and remove the shortcut from `smart`). Allowed calls log `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`.
 - **Boundaries**: the same conservative ceilings as the git layer apply — `find . -name "a;b"` asks because splitting is not quote-aware, and `find . -printf "%p\n"` asks because backslashes are rejected. See [ADR 0005](docs/adr/0005-read-only-basic-command-layer.md).
 
+## Reject Policy
+
+The `dsh-user-approval-reject` component listens to approval rejections and can rewrite the denial message and end the turn.
+
+| `onReject` | What happens after a rejected tool call |
+|---|---|
+| `'stop'` (default) | The plugin rewrites the denial text when configured and blocks the next agent step, ending the turn. |
+| `'continue'` | The plugin rewrites the denial text when configured and lets the model continue. |
+
+Configuration fields:
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `onReject` | `'stop' \| 'continue'` | `'stop'` | Profile-wide runtime setting: end the current turn or continue after a rejection. |
+| `stopOnRejectTools` | string[] | `[]` | Tool names whose rejections trigger this component; an empty list matches every tool. |
+| `messages` | Record<string, string> | see `cordis.patch.yml` | Per-tool denial text; supports `{tool}` / `{name}` placeholders. |
+| `defaultMessage` | string | see `cordis.patch.yml` | Denial template for tools not listed in `messages`. Leave empty to keep the upstream message. |
+
+Detection is structured, not textual: the component reacts only when `error.info.name === 'ApprovalError'` and `error.info.code === 'APPROVAL_REJECTED'`. Cancelled and unavailable approvals are ignored. The drift check `pnpm --dir packages/dsh-user-approval-reject ci:drift` verifies those upstream identities against the installed `@deepseek-ai/dsh-tools`.
+
+Runtime editing is profile-wide. The composer **Reject policy** chip toggles `stop` ↔ `continue` in place; the Plugins page **Reject policy** row opens the configuration card with the `onReject` selector and Save / Discard. The host API uses the same settings form:
+
+```ts
+import { REJECT_POLICY_SETTINGS_NAMESPACE } from 'dsh-user-approval-reject'
+
+await ctx.settings.update(REJECT_POLICY_SETTINGS_NAMESPACE, { onReject: 'continue' })
+```
+
+The component's settings namespace/row id is `reject-policy`; the config card slot key is `dsh-user-approval#reject-policy`.
+
 ## Known Limitations
 
 ### Session State and UI Sync
@@ -244,7 +297,7 @@ Details: [run_code approval flow](docs/2026-11-07-run-code-approval-flow.html), 
 
 ### Composer Tool Row Layout
 
-The approval chip sits in `conversation.input.left` beside the permission chip. Under `/plan`, the platform renders the plan chip in `conversation.input.plan` between them; this order is fixed by `ui-conversation`.
+The **Approval** chip and the **Reject policy** chip both sit in `conversation.input.left` beside the permission chip. Under `/plan`, the platform renders the plan chip in `conversation.input.plan` between them; this order is fixed by `ui-conversation`.
 
 ## Bundled Skill
 
@@ -252,7 +305,7 @@ The package ships one agent skill, `dsh-approval-shell-style`. It appears in eve
 
 ## Dependencies
 
-Dependencies and peer ranges are declared in [package.json](./package.json). The notable runtime pieces are `acorn` (the PTC code-gate parser) and the host's `@deepseek-ai/dsh-*` packages.
+Dependencies and peer ranges are declared in [package.json](./package.json) and the two component manifests under `packages/`. The notable runtime pieces are `acorn` (the PTC code-gate parser), the workspace components, and the host's `@deepseek-ai/dsh-*` packages.
 
 ## Related Projects
 

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Approval modes",
+    "description": "Set when tool calls need your approval: request, auto-edit, smart, yolo, or off."
+  }
+}

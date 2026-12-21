@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "用户审批",
+    "description": "选择哪些工具调用需要你确认，并决定拒绝后是继续还是结束本轮。",
+    "detail": "docs/DETAIL.md"
+  }
+}
