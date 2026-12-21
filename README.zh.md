@@ -1,6 +1,6 @@
 # dsh-user-approval-mode
 
-**版本 0.17.1** | [English](./README.md)
+**版本 0.18.0** | [English](./README.md)
 
 用户审批模式插件，为 DeepSeek Harness 提供五种会话级审批模式，控制工具执行前是否需要用户确认。
 
