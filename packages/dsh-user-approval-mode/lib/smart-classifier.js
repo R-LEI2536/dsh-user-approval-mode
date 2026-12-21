@@ -472,7 +472,7 @@ export function createSmartShellEvaluator(options) {
         const matchText = `${reasonForExec?.(exec.name) ?? ''}\n${toolArgumentsString ?? ''}`;
         const danger = findSmartDangerMatch(matchText, patterns);
         if (danger !== undefined) {
-            return { kind: 'ask', detail: `pattern=${danger.source}` };
+            return { kind: 'ask', detail: `pattern=${danger.source}`, danger: true };
         }
         // Read-only command fast-path. Positioned AFTER the danger list so no
         // deployer-configured pattern can be bypassed by it, and BEFORE the
