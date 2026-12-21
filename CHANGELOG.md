@@ -5,9 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.19.0] - 2026-12-21
 
 ### Added
+
+- **Plugin icon.** Ships `icon.svg` as the `./icon` export and includes it in
+  the published files, replacing the default artwork in DSH Plugin Manager.
+
+- **Plain-language settings hints.** The `autoAllowTools`,
+  `readOnlyGitCommands`, and `runCodePureExpressions` descriptions are
+  rewritten in both locales as short lines without code syntax or internal
+  terms.
 
 - **`grep` and `head` join the read-only basic command fast-path.** Both
   commands now match the same `readOnlyCommands` switch and decision-log tag

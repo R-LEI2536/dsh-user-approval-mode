@@ -1,6 +1,6 @@
 # dsh-user-approval-mode
 
-**Version 0.18.0** | [中文](./README.zh.md)
+**Version 0.19.0** | [中文](./README.zh.md)
 
 User approval modes plugin for DeepSeek Harness. Five session-scoped modes control when tools require user confirmation before execution.
 
