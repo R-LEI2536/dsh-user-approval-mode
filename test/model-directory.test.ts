@@ -39,8 +39,8 @@ function catalog(
 }
 
 /** Minimal client context exposing only the catalogue call. */
-function context(modelCatalog: () => Promise<unknown>): never {
-  return { remote: { session: { modelCatalog } } } as never
+function context(readCatalog: () => Promise<unknown>): never {
+  return { remote: { models: { catalog: readCatalog } } } as never
 }
 
 test('directory: ensure() loads once and publishes groups plus the default selection', async () => {
@@ -110,6 +110,70 @@ test('directory: a failed read surfaces error status and a retry recovers', asyn
   assert.equal(calls, 2)
 })
 
+test('directory: a rejected read surfaces error and a retry recovers', async () => {
+  let calls = 0
+  const controller = new SmartModelDirectoryController(context(() => {
+    calls += 1
+    return calls === 1
+      ? Promise.reject(new Error('host offline'))
+      : Promise.resolve(catalog([{ id: 'p', models: ['m'] }]))
+  }))
+
+  controller.ensure()
+  await flush()
+  assert.equal(controller.getSnapshot().status, 'error')
+
+  controller.refresh()
+  await flush()
+  assert.equal(controller.getSnapshot().status, 'ready')
+  assert.deepEqual(controller.getSnapshot().groups.map(group => group.id), ['p'])
+  assert.equal(calls, 2)
+})
+
+test('directory: a synchronous catalogue throw surfaces error and a retry recovers', async () => {
+  let calls = 0
+  const controller = new SmartModelDirectoryController(context(() => {
+    calls += 1
+    if (calls === 1) throw new Error('remote.models unavailable')
+    return Promise.resolve(catalog([{ id: 'p', models: ['m'] }]))
+  }))
+
+  controller.ensure()
+  await flush()
+  assert.equal(controller.getSnapshot().status, 'error')
+
+  controller.refresh()
+  await flush()
+  assert.equal(controller.getSnapshot().status, 'ready')
+  assert.deepEqual(controller.getSnapshot().groups.map(group => group.id), ['p'])
+  assert.equal(calls, 2)
+})
+
+test('directory: a failed refresh keeps existing groups and a retry recovers', async () => {
+  let failing = false
+  const controller = new SmartModelDirectoryController(context(async () => {
+    if (failing) throw new Error('host offline')
+    return catalog([{ id: 'p', models: ['m'] }])
+  }))
+
+  controller.ensure()
+  await flush()
+  assert.equal(controller.getSnapshot().status, 'ready')
+  assert.deepEqual(controller.getSnapshot().groups.map(group => group.id), ['p'])
+
+  failing = true
+  controller.refresh()
+  await flush()
+  assert.equal(controller.getSnapshot().status, 'error')
+  assert.deepEqual(controller.getSnapshot().groups.map(group => group.id), ['p'])
+
+  failing = false
+  controller.refresh()
+  await flush()
+  assert.equal(controller.getSnapshot().status, 'ready')
+  assert.deepEqual(controller.getSnapshot().groups.map(group => group.id), ['p'])
+})
+
 test('directory: the newest request wins and an older response is discarded', async () => {
   const resolvers: ((value: unknown) => void)[] = []
   const controller = new SmartModelDirectoryController(context(
@@ -126,6 +190,31 @@ test('directory: the newest request wins and an older response is discarded', as
 
   // The superseded first read settles late; it must not overwrite the newer one.
   resolvers[0]?.(catalog([{ id: 'old', models: ['m'] }]))
+  await flush()
+  assert.equal(controller.getSnapshot().status, 'ready')
+  assert.deepEqual(controller.getSnapshot().groups.map(group => group.id), ['new'])
+})
+
+test('directory: an older rejected request cannot overwrite a newer result', async () => {
+  const resolvers: ((value: unknown) => void)[] = []
+  const rejecters: ((reason: unknown) => void)[] = []
+  const controller = new SmartModelDirectoryController(context(
+    () => new Promise((resolve, reject) => {
+      resolvers.push(resolve)
+      rejecters.push(reject)
+    }),
+  ))
+
+  controller.ensure()
+  controller.refresh()
+  assert.equal(resolvers.length, 2)
+
+  resolvers[1]?.(catalog([{ id: 'new', models: ['m'] }]))
+  await flush()
+  assert.equal(controller.getSnapshot().status, 'ready')
+  assert.deepEqual(controller.getSnapshot().groups.map(group => group.id), ['new'])
+
+  rejecters[0]?.(new Error('old read failed'))
   await flush()
   assert.equal(controller.getSnapshot().status, 'ready')
   assert.deepEqual(controller.getSnapshot().groups.map(group => group.id), ['new'])

@@ -2,7 +2,7 @@
  * Live model directory for the smart-classifier pickers.
  *
  * The Host already projects its LLM registry into a browser catalogue
- * (`remote.session.modelCatalog()`): every registered provider with the models
+ * (`remote.models.catalog()`): every registered provider with the models
  * it advertises, plus the deployment default selection and per-provider
  * failures. That catalogue is a fact about the running Host, not a settings
  * value, so it does not ride `configForms` — the page re-reads it after an
@@ -86,7 +86,7 @@ export class SmartModelDirectoryController implements SmartModelDirectoryFace {
   private disposed = false
 
   /**
-   * @param ctx - the client context, whose `remote.session` namespace answers
+   * @param ctx - the client context, whose `remote.models` namespace answers
    *   the Host model catalogue.
    */
   constructor(private readonly ctx: ClientContext) {}
@@ -135,7 +135,16 @@ export class SmartModelDirectoryController implements SmartModelDirectoryFace {
     const generation = ++this.generation
     // Keep the previous groups while loading so an open menu does not empty out.
     this.publish({ ...this.snapshot, status: 'loading' })
-    const response = await this.ctx.remote.session.modelCatalog()
+    let response: Awaited<ReturnType<ClientContext['remote']['models']['catalog']>>
+    try {
+      response = await this.ctx.remote.models.catalog()
+    } catch {
+      // A missing namespace or a rejected read must not leave the page on
+      // `loading`; the generation guard keeps a stale failure from winning.
+      if (this.disposed || generation !== this.generation) return
+      this.publish({ ...this.snapshot, status: 'error' })
+      return
+    }
     if (this.disposed || generation !== this.generation) return
     if (!response.ok) {
       this.publish({ ...this.snapshot, status: 'error' })
