@@ -238,6 +238,26 @@ test('evaluator: a basic-command chain with an echo line approves without an LLM
   assert.equal(h.streamCalls, 0)
 })
 
+test('evaluator: grep, head, and basic-only pipes approve without an LLM call', async () => {
+  const h = makeHarness({ llmAvailable: false })
+  assert.deepEqual(await h.evaluate({ name: 'bash', arguments: { command: 'grep -n needle README.md' } }), {
+    kind: 'allow',
+    source: 'read-only-commands',
+    label: 'grep',
+  })
+  assert.deepEqual(await h.evaluate({ name: 'bash', arguments: { command: 'head -n 5 README.md' } }), {
+    kind: 'allow',
+    source: 'read-only-commands',
+    label: 'head',
+  })
+  assert.deepEqual(await h.evaluate({ name: 'bash', arguments: { command: 'ls | head' } }), {
+    kind: 'allow',
+    source: 'read-only-commands',
+    label: 'ls + head',
+  })
+  assert.equal(h.streamCalls, 0)
+})
+
 test('evaluator: the basic fast-path can be switched off', async () => {
   const h = makeHarness({ configOverrides: { readOnlyCommands: false }, llmAvailable: false })
   const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'pwd' } })

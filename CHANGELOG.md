@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`grep` and `head` join the read-only basic command fast-path.** Both
+  commands now match the same `readOnlyCommands` switch and decision-log tag
+  as `pwd` / `ls` / `find` / `wc`. Their options and file paths are accepted
+  because they only read files or standard input and print to standard output;
+  redirection, substitution, wrappers, and any unsupported or cross-layer chain
+  still ask. The settings page description, schema hint, README settings table,
+  detailed docs, bundled shell-style skill, and tests were updated. `lib/` is
+  rebuilt.
+
 - **Approval modes now persist across DSH restarts.** The per-session mode is
   stored in the optional `@deepseek-ai/dsh-storage-domain` service under a
   plugin-owned `user_approval_mode` domain (one record per session id), while
@@ -37,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Verified
 
+- After adding `grep` / `head`, `pnpm typecheck`, 249 tests, and `pnpm build`
+  pass; `lib/` was regenerated.
 - After merging into dev, `pnpm typecheck`, 247 tests, and `pnpm build` pass;
   a real `evaluatePluginCompatibility` run against
   `@deepseek-ai/dsh-app-boot@0.3.0-rc.4` passes at runtime `0.3.0-rc.4` and

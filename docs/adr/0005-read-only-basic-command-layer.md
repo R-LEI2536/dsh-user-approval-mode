@@ -2,7 +2,7 @@
 
 Status: accepted.
 
-`pwd`, `ls`, `find`, and `wc` are read-only in their plain forms, but they still
+`pwd`, `ls`, `find`, `wc`, `grep`, and `head` are read-only in their plain forms, but they still
 belong to the shell family: `request` and `auto-edit` prompted on every one of
 them, and `smart` paid an LLM round-trip. The existing read-only git fast-path
 (`src/read-only-git.ts`, ADR 0003) already solved the same friction for git,
@@ -10,17 +10,18 @@ but its parser is git-specific: it rejects quoted arguments and has no notion
 of `find`'s positional expression grammar. We added a **second, independent
 read-only command layer** (`src/read-only-commands.ts`) that matches a whole
 command text only when every link is a strictly parsed `pwd` / `ls` / `find` /
-`wc` invocation (or an `echo` decoration line). The git layer's parser, switch, and
+`wc` / `grep` / `head` invocation (or an `echo` decoration line). The git layer's parser, switch, and
 log tag are unchanged. The new layer has its own switch, `readOnlyCommands`
 (default on), and its own log tag.
 
 ## Considered options
 
-1. **Extend `read-only-git.ts` with a `pwd` / `ls` / `find` / `wc` branch.** Rejected:
+1. **Extend `read-only-git.ts` with a `pwd` / `ls` / `find` / `wc` / `grep` / `head` branch.** Rejected:
    the git parser's safety argument depends on rejecting quotes in git
    segments (a quoted flag name hides from the flag checks), while the basic
    layer needs quote-aware tokenization so `ls "dir name"`,
-   `find . -name "*.md"`, and `wc -l "dir name/file"` can match. Sharing one parser would either reopen the
+   `find . -name "*.md"`, `grep -n "needle" file`, `head -n 5 "dir name/file"`,
+   and `wc -l "dir name/file"` can match. Sharing one parser would either reopen the
    git quote rule or force the basic layer to reject common read-only forms.
    Separate modules also keep the two switches and decision-log tags
    independent, and leave the existing git tests untouched.
@@ -60,17 +61,21 @@ log tag are unchanged. The new layer has its own switch, `readOnlyCommands`
   false rejection (`find . -name "a;b"` asks), never a silent grant. Every
   segment must pass, and an empty/whitespace-only segment aborts.
 - **The command word must be literal.** `sudo ls`, `/bin/ls`, `"ls" -la`,
-  `sudo wc`, `/usr/bin/wc`, `"wc" -l`, `ec"ho" x`, and `cd / && ls` fail the
-  "literal `echo` / `pwd` / `ls` / `find` / `wc` followed by whitespace or
-  end" rule. Arguments are then tokenized
+  `sudo wc`, `/usr/bin/wc`, `"wc" -l`, `sudo grep`, `/bin/grep`, `"grep" x`,
+  `sudo head`, `/bin/head`, `"head" -1`, `ec"ho" x`, and `cd / && ls` fail the
+  "literal `echo` / `pwd` / `ls` / `find` / `wc` / `grep` / `head` followed by
+  whitespace or end" rule. Arguments are then tokenized
   with single/double quote grouping and concatenation; an unclosed quote
   fails.
-- **`echo`, `pwd`, `ls`, and `wc` are stdout-only once redirection is
-  excluded.** `echo`, `pwd`, and `ls` arguments are inert, so any tokenized
-  arguments are accepted. `wc` reads standard input or file contents, but it
-  prints only line, word, and byte counts and has no write or execute option,
-  so every tokenized argument (options and paths, including `--files0-from`)
-  is accepted as well. `echo`
+- **`echo`, `pwd`, `ls`, `wc`, `grep`, and `head` are stdout-only once
+  redirection is excluded.** `echo`, `pwd`, and `ls` arguments are inert, so
+  any tokenized arguments are accepted. `wc` reads standard input or file
+  contents, but it prints only line, word, and byte counts and has no write or
+  execute option, so every tokenized argument (options and paths, including
+  `--files0-from`) is accepted as well. `grep` and `head` likewise read files
+  or standard input and print only to standard output; neither has an option
+  that writes a file, executes a program, or reaches the network, so every
+  tokenized argument is accepted. `echo`
   remains the one non-basic command allowed inside a basic chain.
 - **`find` is checked by position against a whitelist.** Leading `-H` / `-L` /
   `-P`, then starting paths until the first token starting with `-`, `!`, or
@@ -92,13 +97,14 @@ log tag are unchanged. The new layer has its own switch, `readOnlyCommands`
 - `readOnlyCommands` is a volatile Config field (default `true`), exposed as a
   settings-page switch under "只读基础命令 / Read-only basic commands". Existing
   deployments get the new behaviour on upgrade and can turn it off to restore
-  "shell always asks" for `pwd` / `ls` / `find` / `wc` under `request` and
-  `auto-edit` (and remove the shortcut from `smart`). The client `FALLBACK`,
+  "shell always asks" for `pwd` / `ls` / `find` / `wc` / `grep` / `head` under
+  `request` and `auto-edit` (and remove the shortcut from `smart`). The client `FALLBACK`,
   `readValue`, and locale entries were extended alongside the schema.
 - Allowed calls log
   `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`,
-  where the label is `pwd` / `ls` / `find` / `wc` / `echo` or the chain links joined
-  with ` + `. The git tag and the smart decision tag are unchanged.
+  where the label is `pwd` / `ls` / `find` / `wc` / `grep` / `head` / `echo` or
+  the chain links joined with ` + `. The git tag and the smart decision tag are
+  unchanged.
 - A mixed chain does not cross layers: `git status && pwd` and
   `git status && wc -l README.md` ask under
   `request` / `auto-edit` and falls through to session memory / the classifier

@@ -84,11 +84,28 @@ test('gate: auto-edit mode allows the read-only basic forms too', async () => {
   assert.deepEqual(gate.logs, [`${BASIC_LOG}find`, `${BASIC_LOG}wc`])
 })
 
+test('gate: request mode allows grep, head, and basic-only pipes', async () => {
+  const gate = makeGate('request')
+  assert.deepEqual(await gate.decide('grep -n "needle" src/index.ts'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('head -n 5 README.md'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('ls | head'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('wc -l file | head'), { kind: 'allow' })
+  assert.equal((await gate.decide('grep x file | cat')).kind, 'ask')
+  assert.deepEqual(gate.logs, [
+    `${BASIC_LOG}grep`,
+    `${BASIC_LOG}head`,
+    `${BASIC_LOG}ls + head`,
+    `${BASIC_LOG}wc + head`,
+  ])
+})
+
 test('gate: the readOnlyCommands kill switch restores "shell always asks"', async () => {
   const gate = makeGate('request', { readOnlyCommands: false })
   assert.equal((await gate.decide('pwd')).kind, 'ask')
   assert.equal((await gate.decide('pwd && echo "=== x ===" && ls')).kind, 'ask')
   assert.equal((await gate.decide('wc -l README.md')).kind, 'ask')
+  assert.equal((await gate.decide('grep x file')).kind, 'ask')
+  assert.equal((await gate.decide('head -1 file')).kind, 'ask')
   assert.deepEqual(gate.logs, [])
 })
 
@@ -98,6 +115,9 @@ test('gate: a mixed git/basic chain asks under request', async () => {
   assert.equal((await gate.decide('pwd && git status')).kind, 'ask')
   assert.equal((await gate.decide('git status && wc -l README.md')).kind, 'ask')
   assert.equal((await gate.decide('wc -l README.md && git status')).kind, 'ask')
+  assert.equal((await gate.decide('git status && grep x file')).kind, 'ask')
+  assert.equal((await gate.decide('head -1 file && git status')).kind, 'ask')
+  assert.equal((await gate.decide('git log | head')).kind, 'ask')
   assert.deepEqual(gate.logs, [])
 })
 

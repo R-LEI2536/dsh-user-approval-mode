@@ -1,7 +1,7 @@
 ---
 name: dsh-approval-shell-style
-description: Load before writing git inspection, pwd/ls/find/wc, or commit-review commands in a session with dsh-user-approval, and whenever an approval prompt blocks shell work or a command was rejected. It gives the command shapes the read-only git and basic-command fast paths accept (git, pwd, ls, find, wc and echo segments; no redirects, mixed chains, or cd) and the always-allowed read-only tools that cover inspection instead. Not for changing the plugin's code.
-whenToUse: Before writing git status/log/diff/show, pwd/ls/find/wc, or review commands under dsh-user-approval, after an approval prompt or a rejected command, or when another skill needs an approval-friendly command style.
+description: Load before writing git inspection, pwd/ls/find/wc/grep/head, or commit-review commands in a session with dsh-user-approval, and whenever an approval prompt blocks shell work or a command was rejected. It gives the command shapes the read-only git and basic-command fast paths accept (git and basic read-only segments, echo, and pipes within one layer; no redirects, cross-layer chains, or cd) and the always-allowed read-only tools that cover inspection instead. Not for changing the plugin's code.
+whenToUse: Before writing git status/log/diff/show, pwd/ls/find/wc/grep/head, or review commands under dsh-user-approval, after an approval prompt or a rejected command, or when another skill needs an approval-friendly command style.
 ---
 
 # Approval-friendly shell style
@@ -10,7 +10,7 @@ This skill ships with the `dsh-user-approval` plugin. When the plugin is mounted
 
 ## 1. Prefer the always-allowed tools
 
-Use `read`, `glob`, `grep`, `list_directory`, `read_image`, and `todo_write` for inspection: they never prompt. `cat`, `head`, and `tail` are shell-family commands and do prompt; plain `pwd` / `ls` / `find` / `wc` may pass the basic fast path in section 3.
+Use `read`, `glob`, `grep`, `list_directory`, `read_image`, and `todo_write` for inspection: they never prompt. `cat` and `tail` are shell-family commands and do prompt; plain `pwd` / `ls` / `find` / `wc` / `grep` / `head` segments may pass the basic fast path in section 3.
 
 ## 2. The read-only git fast path
 
@@ -30,21 +30,21 @@ A command skips approval only when every condition holds:
 | Listing / verify | `tag` | No positional argument, or `-l` / `--list` / `-v` / `--verify` (`git tag -l v1*` works); `-a`, `-s`, `-d`, `-m` disqualify |
 | Local read | `remote -v` / `remote get-url`, `stash list` / `stash show`, `worktree list`, `submodule status` / `submodule summary` | Only those sub-forms; bare `git stash` writes |
 
-**Common forms that drop back to approval:** `git log --format='%h %s'` (quotes), `git status 2>&1` (redirection), `git log | head` (non-git consumer), `cd repo && git status` (`cd`), `git -C "a b" status` (quoted path), `git grep` / `git check-ignore` / `git config` / `git cat-file` (not in the table), `git ls-remote` (network), and every writing subcommand.
+**Common forms that drop back to approval:** `git log --format='%h %s'` (quotes), `git status 2>&1` (redirection), `git log | head` (cross-layer pipe), `cd repo && git status` (`cd`), `git -C "a b" status` (quoted path), `git grep` / `git check-ignore` / `git config` / `git cat-file` (not in the table), `git ls-remote` (network), and every writing subcommand.
 
 ## 3. The read-only basic-command fast path
 
-A command skips approval only when every segment is a literal `pwd`, `ls`, `find`, or `wc` invocation, or an `echo` line, and:
+A command skips approval only when every segment is a literal `pwd`, `ls`, `find`, `wc`, `grep`, or `head` invocation, or an `echo` line, and:
 
 1. The whole text contains none of: `<` `>` (redirection), `$`, a backtick, `(`, `)`, `{`, `}`, a backslash, CR, or NUL. Splitting on `;` `&` `|` or newline is not quote-aware, and an empty segment rejects the chain.
-2. `pwd`, `ls`, and `wc` accept any tokenized arguments. Arguments may use single/double quotes (quotes group and are removed, adjacent fragments concatenate); an unclosed quote disqualifies the segment. Every `wc` option and file path (including `--files0-from`) is accepted because `wc` only reads input and prints counts.
+2. `pwd`, `ls`, `wc`, `grep`, and `head` accept any tokenized arguments. Arguments may use single/double quotes (quotes group and are removed, adjacent fragments concatenate); an unclosed quote disqualifies the segment. `grep` and `head` only read files or standard input and print to standard output, and `wc` only reads input and prints counts; none of them has an option that writes a file, executes a program, or reaches the network (every `wc` option and path, including `--files0-from`, is accepted).
 3. `find` accepts leading `-H` / `-L` / `-P`, starting paths, then only these expression tokens:
    - Zero-argument: `-true` `-false` `-empty` `-nouser` `-nogroup` `-readable` `-writable` `-executable` `-print` `-print0` `-ls` `-prune` `-quit`, and operators `!` `-not` `,` `-a` `-and` `-o` `-or`.
    - One-argument (the next token is the operand): `-name` `-iname` `-path` `-ipath` `-wholename` `-iwholename` `-regex` `-iregex` `-lname` `-ilname` `-type` `-xtype` `-size` `-mtime` `-mmin` `-atime` `-amin` `-ctime` `-cmin` `-newer` `-anewer` `-cnewer` `-user` `-group` `-uid` `-gid` `-perm` `-links` `-inum` `-samefile` `-fstype` `-maxdepth` `-mindepth` `-used` `-printf`, plus `-newerXY` forms such as `-newermt`.
 4. `find` write/execute actions (`-delete` `-exec` `-execdir` `-ok` `-okdir` `-fprint*` `-fls` `-D` `-O` `-files0-from`), unknown predicates, abbreviations, missing operands, parentheses, and backslash escapes are rejected.
-5. The two fast paths do not cross-match: `git status && pwd` matches neither and asks. `sudo ls`, `/bin/ls`, `"ls" -la`, `sudo wc`, `/usr/bin/wc`, `"wc" -l`, `cd / && ls`, `ls > out`, `ls | head`, and `wc -l file | head` also ask.
+5. The two fast paths do not cross-match: `git status && pwd` and `git log | head` match neither and ask. `sudo ls`, `/bin/ls`, `"ls" -la`, `sudo wc`, `/usr/bin/wc`, `"wc" -l`, `sudo grep`, `/bin/grep`, `"grep" x`, `sudo head`, `/bin/head`, `"head" -1`, `cd / && ls`, `ls > out`, and `ls | cat` also ask.
 
-Examples that pass: `pwd -P`, `ls -la /tmp`, `ls "dir name"`, `wc -l README.md`, `wc -c -- README.md`, `wc --files0-from=list`, `wc -l "dir name/file"`, `find . -maxdepth 2 -type f -name "*.md"`, `find . -name "-delete"`, `find . -type f -name "*.ts" -print0`, `pwd && wc -l src/index.ts`, `pwd && echo "=== x ===" && ls && find . -name "*.ts"`.
+Examples that pass: `pwd -P`, `ls -la /tmp`, `ls "dir name"`, `wc -l README.md`, `wc -c -- README.md`, `wc --files0-from=list`, `wc -l "dir name/file"`, `grep -n needle README.md`, `head -n 20 README.md`, `find . -maxdepth 2 -type f -name "*.md"`, `find . -name "-delete"`, `find . -type f -name "*.ts" -print0`, `wc -l file | head`, `ls | head`, `pwd && wc -l src/index.ts`, `pwd && echo "=== x ===" && ls && find . -name "*.ts"`.
 
 ## 4. Recipes
 
@@ -71,7 +71,7 @@ git -C /path/to/repo status --short
 
 ## 5. Prompts that are expected
 
-`git add`, `git commit` (including heredocs), `git switch` / `checkout`, `git merge` / `rebase` / `reset`, `git push` / `fetch` / `pull` / `ls-remote`, `git apply`, `git check-ignore`, `git diff > file`, `node` / `pnpm` / `npm` / `python` scripts, and `cat` / `ls` / `head` all prompt. This is the gate working as designed: do not decompose a write into odd forms, pipe around it, or reach for `sandbox_permissions` just to avoid a prompt.
+`git add`, `git commit` (including heredocs), `git switch` / `checkout`, `git merge` / `rebase` / `reset`, `git push` / `fetch` / `pull` / `ls-remote`, `git apply`, `git check-ignore`, `git diff > file`, `node` / `pnpm` / `npm` / `python` scripts, and `cat` all prompt. Plain `pwd` / `ls` / `find` / `wc` / `grep` / `head` segments may pass the basic fast path when they follow section 3's grammar. This is the gate working as designed: do not decompose a write into odd forms, pipe around it, or reach for `sandbox_permissions` just to avoid a prompt.
 
 ## 6. After a rejection
 
@@ -94,11 +94,11 @@ In a session on the `ptc` agent preset the model can call only `run_code`; the o
 
 ## 8. Self-check
 
-- Is every segment a read-only `git` subcommand, a `pwd` / `ls` / `find` / `wc` invocation, or an `echo`?
+- Is every segment a read-only `git` subcommand, a `pwd` / `ls` / `find` / `wc` / `grep` / `head` invocation, or an `echo`?
 - For `find`: only whitelisted predicates and operators, no write/execute actions, no parentheses or backslash escapes?
-- Any mixed chain across the git and basic layers (`git status && pwd` or `git status && wc -l README.md`)?
+- Any mixed chain across the git and basic layers (`git status && pwd`, `git log | head`, or `git status && wc -l README.md`)?
 - Any quotes inside a git segment? Any redirection, `$`, backtick, or parentheses anywhere?
-- Any non-git pipe consumer (`head`, `cat`, `grep`)?
+- Is every pipe consumer allowed by the same layer? A cross-layer pipe such as `git log | head` asks; `cat`, `sed`, and `awk` ask.
 - Any `cd`, `sudo`, `env`, `sh -c`, `-c`, or `--git-dir` in the command?
 - Are writes and network calls expected to prompt, rather than something to work around?
 
