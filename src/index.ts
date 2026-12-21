@@ -35,7 +35,8 @@
 
 import type { Context, Volatile } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent, SessionStore } from '@deepseek-ai/dsh-session'
+import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
 import type { SandboxPolicyService } from '@deepseek-ai/dsh-sandbox-policy'
 import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
@@ -77,6 +78,7 @@ import {
   currentSandboxFor,
   isSandboxEscalation,
 } from './sandbox-escalation.js'
+import { createApprovalModeStore } from './mode-store.js'
 
 // 扩展 Context 类型声明（仅声明 shell，因为 sandboxPolicy 和 sessions 已在其他包中声明）
 declare module '@deepseek-ai/cordis' {
@@ -282,7 +284,7 @@ export const Config: Schema<Config, VolatileConfig> = Schema.object({
 })
 
 /**
- * Get the approval mode for a session from memory.
+ * Get the approval mode for a session from the live in-memory cache.
  * @param session - The session to query.
  * @param defaultMode - The default mode to return if the session never switched.
  * @returns The session's mode, or defaultMode if not set.
@@ -292,7 +294,7 @@ export function getApprovalMode(session: Session, defaultMode: ApprovalMode): Ap
 }
 
 /**
- * Set the approval mode for a session in memory.
+ * Set the approval mode for a session in the live in-memory cache.
  * @param session - The session to update.
  * @param mode - The mode to set.
  */
@@ -430,7 +432,58 @@ export function apply(ctx: Context, config: VolatileConfig): void {
   const shell = ctx.get('shell') as { sandboxMode?: string } | undefined
   const compositionDefaultSandbox = sandboxPolicy?.defaultMode ?? shell?.sandboxMode ?? 'workspace-write'
 
-  const effectiveMode = (session: Session): ApprovalMode => getApprovalMode(session, cfgThunk().default ?? 'off')
+  // Durable per-session mode lives in an optional storage domain; the
+  // in-memory WeakMap remains the live override. A stored record is the
+  // fallback for a session this process has not switched yet (e.g. after a
+  // DSH restart), and an unknown stored value falls back to the default.
+  const modeStore = createApprovalModeStore(ctx)
+  const storedModeOf = (session: Session): ApprovalMode | undefined => {
+    const raw = modeStore.read(session.id)
+    if (raw === undefined) return undefined
+    return (APPROVAL_MODES as readonly string[]).includes(raw) ? raw as ApprovalMode : undefined
+  }
+  const effectiveMode = (session: Session): ApprovalMode =>
+    getApprovalMode(session, storedModeOf(session) ?? cfgThunk().default ?? 'off')
+
+  // One-shot cleanup for mode records whose session no longer exists in
+  // either the durable session store or the live session list. The mode keys
+  // are snapshotted before listing sessions so a mode written for a session
+  // created during the listing is never mistaken for stale.
+  let cleanupStarted = false
+  const pruneStaleModes = async (persistence: SessionPersistence, sessionStore: SessionStore): Promise<void> => {
+    const stored = await modeStore.keys()
+    if (stored.length === 0) return
+    let liveIds: Set<string>
+    try {
+      const persisted = await persistence.list()
+      const active = sessionStore.list()
+      liveIds = new Set<string>()
+      for (const snapshot of persisted) liveIds.add(snapshot.header.id)
+      for (const session of active) liveIds.add(session.id)
+    } catch (error) {
+      ctx.logger.warn(`dsh-user-approval-mode: skipping stale mode cleanup; failed to list sessions: ${String(error)}`)
+      return
+    }
+    const stale = stored.filter((sessionId) => !liveIds.has(sessionId))
+    if (stale.length === 0) return
+    try {
+      await modeStore.deleteMany(stale)
+    } catch (error) {
+      ctx.logger.warn(`dsh-user-approval-mode: failed to prune stale mode records: ${String(error)}`)
+    }
+  }
+
+  // Wait for all three services, open the mode domain, then run the cleanup
+  // in a child fiber. The promise is owned by that fiber, so plugin apply and
+  // the tool gate are never blocked by the background scan.
+  ctx.inject(['storageDomain', 'sessionPersistence', 'sessions'], async (scope) => {
+    if (cleanupStarted) return
+    cleanupStarted = true
+    const persistence = scope.get('sessionPersistence')
+    const sessionStore = scope.get('sessions')
+    if (persistence === undefined || sessionStore === undefined) return
+    await pruneStaleModes(persistence, sessionStore)
+  })
 
   const familyOf = (toolName: string): ToolFamily => {
     const cfg = cfgThunk()
@@ -610,6 +663,8 @@ export function apply(ctx: Context, config: VolatileConfig): void {
     if (decision.kind !== 'allow') return decision
     const agent = exec.agent
     if (agent === undefined) return decision
+    // A restored session's stored mode must be visible before the decision.
+    await modeStore.ready
     // 在裁决点重新读取最新 settings，而不是 apply() 启动时的快照。
     const cfg = cfgThunk()
     const mode = effectiveMode(agent.session)
@@ -788,8 +843,11 @@ export function apply(ctx: Context, config: VolatileConfig): void {
     setSandboxMode(session, sandbox)
   }
 
-  const applyMode = (session: Session, mode: ApprovalMode): { previous: ApprovalMode; sandboxChanged: boolean } => {
+  const applyMode = async (session: Session, mode: ApprovalMode): Promise<{ previous: ApprovalMode; sandboxChanged: boolean }> => {
     const previous = effectiveMode(session)
+    // Persist before mutating live state: a failed write leaves the mode and
+    // sandbox untouched, and the command reports the failure.
+    await modeStore.write(session.id, mode)
     setApprovalMode(session, mode)
     const sandboxDefaults = cfgThunk().sandboxDefaults ?? { request: 'workspace-write', 'auto-edit': 'workspace-write', smart: 'workspace-write', yolo: 'workspace-write' }
     const sandbox = mode === 'off'
@@ -805,7 +863,8 @@ export function apply(ctx: Context, config: VolatileConfig): void {
       name: 'approval-mode',
       description: 'Switch the approval mode (request | auto-edit | smart | yolo | off)',
       input: { hint: '<mode>' },
-      handler: ({ agent, rawInput }) => {
+      handler: async ({ agent, rawInput }) => {
+        await modeStore.ready
         const trimmed = rawInput.trim()
         if (trimmed === '') {
           return { kind: 'success', text: `current approval mode: ${effectiveMode(agent.session)} (available: ${APPROVAL_MODES.join(', ')})` }
@@ -814,7 +873,12 @@ export function apply(ctx: Context, config: VolatileConfig): void {
         if (!APPROVAL_MODES.includes(mode)) {
           return { kind: 'error', text: `unknown approval mode "${mode}" (available: ${APPROVAL_MODES.join(', ')})` }
         }
-        applyMode(agent.session, mode)
+        try {
+          await applyMode(agent.session, mode)
+        } catch (error) {
+          ctx.logger.warn(`dsh-user-approval-mode: failed to switch approval mode: ${String(error)}`)
+          return { kind: 'error', text: `failed to switch approval mode to ${mode}: ${error instanceof Error ? error.message : String(error)}` }
+        }
         return { kind: 'success', text: `approval mode switched to ${mode}` }
       }
     })

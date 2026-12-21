@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Approval modes now persist across DSH restarts.** The per-session mode is
+  stored in the optional `@deepseek-ai/dsh-storage-domain` service under a
+  plugin-owned `user_approval_mode` domain (one record per session id), while
+  the in-memory WeakMap remains the live cache and the fallback when the
+  storage service is absent or fails to open. Switching a mode writes the
+  record before the live mode and sandbox change; a failed write reports an
+  error and leaves the current mode untouched. Mode records are not written to
+  the session log, so sessions keep loading on hosts without custom-event
+  support. The plugin's `zod` runtime dependency is pinned to `4.6.6` to match
+  the storage-domain package. UI synchronization remains query-based: the chip
+  queries `/approval-mode` on mount and updates after its own switch. `lib/` is
+  rebuilt.
+
+- **Stale approval-mode records are cleaned up on activation.** Once the
+  `user_approval_mode` domain opens and the
+  `@deepseek-ai/dsh-session-persistence` and `sessions` services are available,
+  a background pass snapshots the stored mode keys, collects the union of
+  `sessionPersistence.list()` header ids and `sessions.list()` ids, and
+  deletes only keys absent from both. Archived sessions and workspace-removed
+  sessions whose logs still exist are kept. Mode-key snapshotting happens
+  before the session listings; a missing service, a failed persisted-session
+  listing, or an unopened storage domain skips deletion entirely, and a delete
+  failure is logged without blocking startup. `session/disposed` is not used
+  as a deletion signal. `@deepseek-ai/dsh-session-persistence` joins as the
+  seventeenth DSH peer (`^0.3.0-rc.2`). `lib/` is rebuilt.
+
+### Verified
+
+- After merging into dev, `pnpm typecheck`, 247 tests, and `pnpm build` pass;
+  a real `evaluatePluginCompatibility` run against
+  `@deepseek-ai/dsh-app-boot@0.3.0-rc.4` passes at runtime `0.3.0-rc.4` and
+  rejects `0.2.2-rc.3`. Live `0.3.0-rc.4` host verification (install gate,
+  cold start, Web UI) remains pending.
+
 ## [0.18.0] - 2026-12-21
 
 ### Added

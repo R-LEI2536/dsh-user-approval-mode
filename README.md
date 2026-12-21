@@ -15,7 +15,7 @@ User approval modes plugin for DeepSeek Harness. Five session-scoped modes contr
 - **PTC preset support**: under the `ptc` preset, `run_code` programs are classified by code structure and each `tools.*` sub-call still passes the gate.
 - **Bundled skill**: ships `dsh-approval-shell-style`, which shows the agent which commands are approval-friendly.
 - **Sandbox integration**: switching modes writes the mode's configured sandbox policy.
-- **Session-scoped, in-memory state**: each session has its own mode; no custom session events are written.
+- **Durable session state**: each session's mode is stored in the optional `user_approval_mode` storage domain and restored after DSH restart when the host mounts `storageDomain`; the in-memory map remains the live cache and fallback, and records left by sessions that no longer exist are pruned in the background on activation.
 
 ## Approval Modes
 
@@ -215,7 +215,11 @@ A shell command is exempt only when every link is a strictly parsed `pwd`, `ls`,
 
 ### Session State and UI Sync
 
-Mode is stored per session in memory, so it resets to the configured default after a DSH restart. The Web UI chip manages its own state and syncs from the server on refresh; switching with `/approval-mode` leaves the chip stale until a refresh, so use the selector to avoid this. Technical background: [plugin event compatibility](docs/2026-08-20-plugin-event-compatibility-issue.md).
+Each session's mode is stored in the optional `user_approval_mode` storage domain (one record per session id), not in the session log, so sessions load without custom-event support and the mode is restored after DSH restart when the host mounts `storageDomain`. The in-memory map remains the live cache and the fallback when that service is absent or cannot open; without storage, the mode resets to the configured default on restart. A stored mode unknown to this release is ignored and the default applies until the next switch.
+
+On activation, once the mode domain is open and both `sessionPersistence` and `sessions` are available, a one-shot background pass deletes records whose session id is absent from both session lists. Archived sessions and workspace-removed sessions whose logs still exist are kept; missing services, a failed listing, or an unopened domain skip deletion, and a delete failure is logged without blocking startup. `session/disposed` is not a deletion signal.
+
+The Web UI chip queries the server for the current mode when it mounts and updates after its own switch; switching with `/approval-mode` or from another window leaves the chip stale until a refresh or remount. Technical background: [plugin event compatibility](docs/2026-08-20-plugin-event-compatibility-issue.md).
 
 ### Smart Mode Risks
 
