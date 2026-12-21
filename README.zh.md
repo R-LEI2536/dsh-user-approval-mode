@@ -1,12 +1,14 @@
-# dsh-user-approval-mode
+# dsh-user-approval
 
-**版本 0.19.0** | [English](./README.md)
+**版本 0.20.0** | [English](./README.md)
 
-用户审批模式插件，为 DeepSeek Harness 提供五种会话级审批模式，控制工具执行前是否需要用户确认。
+DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-user-approval`）包含两个组件：**审批模式**（`dsh-user-approval-mode`）控制工具执行前是否需要确认，**拒绝策略**（`dsh-user-approval-reject`）控制拒绝工具调用后模型看到的文案以及是否结束本轮。
 
 ## 功能特性
 
 - **五种审批模式**：`request`、`auto-edit`、`smart`、`yolo`、`off`。
+- **一个 bundle 两个可独立开关的组件**：插件页详情在 `dsh-user-approval` bundle 下列出**审批模式**与**拒绝策略**，各自带图标、本地化标题/描述与开关状态。
+- **拒绝策略改写与结束本轮**：`onReject` 设置（默认 `'stop'`，可设 `'continue'`）决定被拒后是否结束本轮；`messages` / `defaultMessage` 改写拒绝文案，`stopOnRejectTools` 限定触发的工具。输入框保留「审批」与「拒绝策略」两个芯片，插件页为拒绝策略行提供配置卡。
 - **Web UI 选择器与命令**：用输入框下方的芯片或 `/approval-mode` 命令切换模式。
 - **设置页面**：无需重启 DSH 即可编辑工具族名单、沙箱策略、审批文案模板与 smart 分类器路由。
 - **Smart shell 分类器**：五步流水线（危险清单 → 只读 git / 基础命令快路径 → 会话记忆 → LLM 分类器 → fail-safe）自动放行例行 shell 调用。
@@ -16,6 +18,17 @@
 - **自带 skill**：随包提供 `dsh-approval-shell-style`，告诉代理哪些命令对审批更友好。
 - **沙箱集成**：切换模式时写入该模式配置的沙箱策略。
 - **会话级持久化状态**：每个会话的模式存入可选的 `user_approval_mode` 存储域，宿主挂载 `storageDomain` 时 DSH 重启后恢复；内存映射作为实时缓存与回退，激活后在后台清理已不存在会话的记录。
+- **防漂移校验**：迁移的拒绝策略测试（8 个用例、27 条断言）与 `ApprovalError` / `APPROVAL_REJECTED` 防漂移检查随工作区 `pnpm test` 运行。
+
+## 工作区包
+
+| 包 | 目录 | 职责 |
+|----|------|------|
+| `dsh-user-approval` | 仓库根目录 | Bundle 外壳：bundle 标题/描述、图标、预览详情，以及插入两条组件行的 `cordis.patch.yml`。入口不导出任何逻辑，不注册宿主事件或客户端界面。 |
+| `dsh-user-approval-mode` | `packages/dsh-user-approval-mode` | 审批模式宿主闸门、设置页、输入框「审批」芯片、会话模式存储、smart 分类器与自带 shell 风格 skill。 |
+| `dsh-user-approval-reject` | `packages/dsh-user-approval-reject` | 拒绝策略宿主 waterfall、输入框「拒绝策略」芯片与插件页行配置卡。 |
+
+三个包同属 pnpm 工作区（`pnpm-workspace.yaml` 的 `packages/*`）并统一发版。根清单把两个组件声明为工作区依赖；各包均提交自己的构建产物 `lib/`。
 
 ## 审批模式
 
@@ -45,16 +58,22 @@
 dsh plugin --profile web add github:R-LEI2536/dsh-user-approval-mode
 ```
 
-构建产物 `lib/` 已随仓库提交，所以 GitHub 安装不需要构建：DSH 直接从 checkout 读取 `lib/index.js` 和 `lib/client.js`。
+外壳与两个组件包的构建产物 `lib/` 都已随仓库提交，所以 GitHub 安装不需要构建：DSH 直接从 checkout 读取各包的 `lib/index.js` 与组件包的 `lib/client.js`。
 
 ### 从本地目录安装（开发模式）
 
 ```bash
 pnpm install && pnpm build
-dsh plugin --profile web add /path/to/dsh-user-approval-mode
+dsh plugin --profile web add /path/to/dsh-user-approval
 ```
 
-本地安装让 DSH 直接指向这个目录，没有任何环节会替你构建。克隆后以及每次改动 `src/` 后都要跑 `pnpm build`，否则 Web UI 会继续提供上一版产物。
+仓库根就是 `dsh-user-approval` bundle 外壳，两个组件位于 `packages/` 工作区。克隆后以及每次改动任一包的 `src/` 后都要跑 `pnpm build`，否则 Web UI 会继续提供上一版产物。测试与类型检查覆盖三个包：
+
+```bash
+pnpm test        # 审批模式测试 + 拒绝策略测试与漂移校验
+pnpm typecheck   # 两个组件的测试配置 + 外壳
+pnpm build       # 两个组件 + 外壳
+```
 
 要求 **DSH ≥ 0.3.0-rc.2**。发布历史见 [CHANGELOG.md](./CHANGELOG.md)，各版本的审计记录见 [`docs/`](./docs/)。
 
@@ -79,6 +98,8 @@ dsh plugin --profile web add /path/to/dsh-user-approval-mode
 
 打开 **设置 → 审批模式**。页面提供工具族名单、`readOnlyGitCommands`、`readOnlyCommands` 与 `runCodePureExpressions` 三个开关、每个非 `off` 模式的 `sandboxDefaults`、审批文案模板，以及 smart 分类器的 provider / model / effort 选择器。可编辑字段都是 **live** 的——下一次工具调用即生效，无需重启；**重置** 会清除用户覆盖。
 
+拒绝策略组件在 **插件** 页的 **拒绝策略** 行配置（该行的「配置」打开配置卡），也可在输入框下方的 **拒绝策略** 芯片上即时切换。它的设置命名空间是 `reject-policy`，插件页行配置 key 是 `dsh-user-approval#reject-policy`。
+
 值按三层解析：
 
 ```
@@ -97,15 +118,17 @@ Smart 选择器读取宿主模型目录。宿主不再公布的已保存路由�
 
 ```yaml
 - insert:
-    - id: approval-modes
+    - id: dsh-user-approval-mode
       name: dsh-user-approval-mode
+    - id: reject-policy
+      name: dsh-user-approval-reject
 ```
 
 自定义示例：
 
 ```yaml
 - insert:
-    - id: approval-modes
+    - id: dsh-user-approval-mode
       name: dsh-user-approval-mode
       config:
         default: auto-edit
@@ -121,11 +144,11 @@ Smart 选择器读取宿主模型目录。宿主不再公布的已保存路由�
 禁用插件：
 
 ```yaml
-- id: approval-modes
+- id: dsh-user-approval-mode
   disabled: true
 ```
 
-schema 默认值在 `src/index.ts`，随包的 [`cordis.patch.yml`](./cordis.patch.yml) 逐字重复它们。
+schema 默认值在 `packages/dsh-user-approval-mode/src/index.ts`；随包的 [`cordis.patch.yml`](./cordis.patch.yml) 逐字重复它们，并插入带默认值的拒绝策略行。
 
 ### 工具族与默认名单
 
@@ -143,7 +166,7 @@ schema 默认值在 `src/index.ts`，随包的 [`cordis.patch.yml`](./cordis.pat
 
 `apply_patch` 不在默认编辑名单中。DSH 0.3 开启 `edit` 时默认注册它；请把 `apply_patch` 加进 `editTools`，否则它会落到 `unclassified: ask`。
 
-这四份名单由 `test/tool-family-defaults.test.ts` 钉住。
+这四份名单由 `packages/dsh-user-approval-mode/test/tool-family-defaults.test.ts` 钉住。
 
 ### 配置选项
 
@@ -211,6 +234,36 @@ PTC 调用会自动追加后缀：顶层 `run_code` 的 ask 追加 `[code: …]`
 - **开关**：关掉 `readOnlyCommands` 可恢复 `request` 与 `auto-edit` 下的「shell 一律弹窗」（同时移除 `smart` 的这条短路）。每次放行都会记日志 `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`。
 - **边界**：与 git 层同样保守——`find . -name "a;b"` 因切段不看引号而弹窗，`find . -printf "%p\n"` 因整条禁止反斜杠而弹窗。见 [ADR 0005](docs/adr/0005-read-only-basic-command-layer.md)。
 
+## 拒绝策略
+
+`dsh-user-approval-reject` 组件监听审批拒绝，改写拒绝文案，并可结束当前 turn。
+
+| `onReject` | 工具调用被拒后的行为 |
+|---|---|
+| `'stop'`（默认） | 配置了文案时改写拒绝文本，并阻止下一次 agent step，结束本轮。 |
+| `'continue'` | 配置了文案时改写拒绝文本，允许模型继续。 |
+
+配置字段：
+
+| 选项 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `onReject` | `'stop' \| 'continue'` | `'stop'` | 运行时 profile 级设置：拒绝后结束本轮还是继续。 |
+| `stopOnRejectTools` | string[] | `[]` | 触发本组件的工具名；空列表匹配全部工具。 |
+| `messages` | Record<string, string> | 见 `cordis.patch.yml` | 按工具覆盖的拒绝文案，支持 `{tool}` / `{name}` 占位符。 |
+| `defaultMessage` | string | 见 `cordis.patch.yml` | 未命中 `messages` 时的模板；留空则沿用上游文案。 |
+
+检测依据结构化身份而非文案：只有 `error.info.name === 'ApprovalError'` 且 `error.info.code === 'APPROVAL_REJECTED'` 时才触发；取消与审批不可用不算拒绝。`pnpm --dir packages/dsh-user-approval-reject ci:drift` 会对照已安装的 `@deepseek-ai/dsh-tools` 校验这些上游身份。
+
+运行时编辑是 profile 级的：输入框「拒绝策略」芯片在 `stop` ↔ `continue` 间即时切换；插件页「拒绝策略」行打开配置卡，包含 `onReject` 选择器与 Save / Discard。宿主 API 使用同一设置表单：
+
+```ts
+import { REJECT_POLICY_SETTINGS_NAMESPACE } from 'dsh-user-approval-reject'
+
+await ctx.settings.update(REJECT_POLICY_SETTINGS_NAMESPACE, { onReject: 'continue' })
+```
+
+组件的设置命名空间/行 id 为 `reject-policy`，配置卡 slot key 为 `dsh-user-approval#reject-policy`。
+
 ## 已知限制
 
 ### 会话状态与 UI 同步
@@ -244,7 +297,7 @@ Web UI 芯片在挂载时向服务器查询当前模式，并在自己切换后�
 
 ### Composer 工具行布局
 
-审批芯片位于 `conversation.input.left`，紧邻权限芯片。进入 `/plan` 时，平台会把计划芯片渲染在 `conversation.input.plan`，夹在两者之间；这个顺序由 `ui-conversation` 固定。
+「审批」芯片与「拒绝策略」芯片都位于 `conversation.input.left`，紧邻权限芯片。进入 `/plan` 时，平台会把计划芯片渲染在 `conversation.input.plan`，夹在两者之间；这个顺序由 `ui-conversation` 固定。
 
 ## 自带 skill
 
@@ -252,7 +305,7 @@ Web UI 芯片在挂载时向服务器查询当前模式，并在自己切换后�
 
 ## 依赖
 
-依赖与 peer 范围声明在 [package.json](./package.json)。主要运行时部分是 `acorn`（PTC 代码闸门解析器）以及宿主的 `@deepseek-ai/dsh-*` 包。
+依赖与 peer 范围声明在 [package.json](./package.json) 以及 `packages/` 下两个组件的清单中。主要运行时部分是 `acorn`（PTC 代码闸门解析器）、工作区组件以及宿主的 `@deepseek-ai/dsh-*` 包。
 
 ## 相关项目
 

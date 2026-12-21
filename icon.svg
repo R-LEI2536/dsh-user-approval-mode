@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="User approval mode">
-  <path d="M18 7.2 26.2 10.2v7.2c0 5.2-3.6 8.6-8.2 10.4-4.6-1.8-8.2-5.2-8.2-10.4v-7.2Z" fill="none" stroke="#4a63d8" stroke-width="1.8" stroke-linejoin="round"/>
-  <path d="m14.2 17.8 2.6 2.6 5-5.4" fill="none" stroke="#1f9d74" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Approval modes and reject policy">
+  <path d="M18 6.4 27.6 9.9v7.4c0 5.8-3.8 9.6-9.6 11.9-5.8-2.3-9.6-6.1-9.6-11.9V9.9Z" fill="none" stroke="#4a63d8" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="m13.4 18.4 3 3 6.2-6.6" fill="none" stroke="#1f9d74" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="25.8" cy="25.8" r="4.4" fill="#ffffff" stroke="#d8574a" stroke-width="1.6"/>
+  <path d="m23.7 23.7 4.2 4.2" fill="none" stroke="#d8574a" stroke-width="1.6" stroke-linecap="round"/>
 </svg>

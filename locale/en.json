@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "User approval",
+    "description": "Choose which tool calls need your approval, and decide whether rejecting one ends the turn.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,112 @@
+/* RejectPolicyDock: the composer tool-row mode switch chip. Same chip
+   family as the official permission/model triggers (PermissionSelect
+   .trigger): 28px tall, transparent until hover, 13px medium, radius-sm,
+   focus ring via box-shadow so it sits inside the composer card. Theme
+   tokens only. */
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 220px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  outline: none;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .trigger:hover:not([aria-disabled='true']) {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.trigger:focus-visible {
+  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+}
+
+/* Visibly inert for a read-only settings provider. Deliberately NOT a real
+   `disabled` attribute: disabled buttons fire no hover or focus events,
+   which would make the explanatory tooltip unreachable. Clicks stay
+   possible and are guarded in the toggle handler. */
+.trigger[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Optimistic in-flight state; focus survives (aria-busy, no disabled). */
+.pending {
+  opacity: 0.6;
+}
+
+.glyph {
+  display: inline-flex;
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The live value after the label. 'stop' (the schema default) reads as
+   the armed state — full label color; 'continue' recedes to tertiary so the
+   chip stays calm in long unattended runs. Toggling swaps only this color
+   and text, so the chip never jitters. */
+.mode {
+  flex: none;
+  color: var(--dsw-alias-label-primary);
+}
+
+.mode[data-mode='continue'] {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* Narrow composer: label collapses while the shield glyph stays visible.
+   Same cut as the sibling triggers (the container is the composer row,
+   InputBar .row — anonymous query because CSS modules hash
+   container-names per module). */
+@container (max-width: 460px) {
+  .trigger:has(.glyph) .label {
+    display: none;
+  }
+}
+
+/* Trailing write-failure hint; ellipsized so a long locale string cannot
+   squeeze the tool row. */
+.error {
+  flex: none;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+/* Visually hidden success announcement (role="status") for the toggle. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

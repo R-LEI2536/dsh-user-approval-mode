@@ -1,7 +1,8 @@
 {
-  "name": "dsh-user-approval-mode",
-  "version": "0.19.0",
-  "description": "User approval modes plugin for DeepSeek Harness",
+  "name": "dsh-user-approval",
+  "version": "0.20.0",
+  "description": "DSH plugin bundle: approval modes plus reject policy",
+  "icon": "./icon.svg",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -10,28 +11,26 @@
       "types": "./lib/index.d.ts",
       "default": "./lib/index.js"
     },
-    "./client": {
-      "types": "./lib/client/index.d.ts",
-      "default": "./lib/client.js"
-    },
+    "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
   "files": [
     "lib/",
     "cordis.patch.yml",
-    "skills/",
-    "icon.svg"
+    "locale/*.json",
+    "icon.svg",
+    "docs"
   ],
   "scripts": {
-    "build": "tsc && tsdown",
-    "test": "node --import tsx --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc -p tsconfig.test.json"
+    "build": "pnpm --dir packages/dsh-user-approval-mode build && pnpm --dir packages/dsh-user-approval-reject build && tsc",
+    "test": "pnpm --dir packages/dsh-user-approval-mode test && pnpm --dir packages/dsh-user-approval-reject test",
+    "typecheck": "pnpm --dir packages/dsh-user-approval-mode typecheck && pnpm --dir packages/dsh-user-approval-reject typecheck && tsc --noEmit"
   },
   "dependencies": {
-    "@rh854lkjd/dsh-tool-list-dir": ">=0.2.7",
-    "acorn": "^8.19.0",
-    "zod": "4.6.6"
+    "dsh-user-approval-mode": "workspace:*",
+    "dsh-user-approval-reject": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.5",
@@ -58,9 +57,11 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.1",
+    "@deepseek-ai/dsh-agent": "0.3.0-rc.4",
     "@deepseek-ai/dsh-api-remotes": "0.3.0-rc.4",
     "@deepseek-ai/dsh-client-locale": "0.3.0-rc.4",
     "@deepseek-ai/dsh-client-ui-conversation": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.3.0-rc.4",
     "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.4",
     "@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.4",
     "@deepseek-ai/dsh-client-ui-session": "0.3.0-rc.4",
@@ -89,14 +90,6 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "platform": "web",
-      "inject": [
-        "@deepseek-ai/dsh-api-remotes",
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-conversation"
-      ]
     }
   },
   "license": "MIT"

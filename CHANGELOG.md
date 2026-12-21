@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-12-21
+
+### Added
+
+- **Three-package workspace layout.** The repository is now the
+  `dsh-user-approval` bundle shell plus two component packages:
+  `packages/dsh-user-approval-mode` (the existing approval-mode host, UI,
+  settings page, storage, smart classifier, and bundled skill) and
+  `packages/dsh-user-approval-reject` (migrated reject policy host, composer
+  chip, and Plugins row config card). The root `dsh-user-approval` entry is
+  empty and registers no host event or client surface; its `cordis.patch.yml`
+  inserts the `dsh-user-approval-mode` and `reject-policy` rows.
+- **Reject policy component.** Migrates the old `dsh-reject-policy` client and
+  card into the bundle. The `mode` config value is replaced by `onReject`
+  (`'stop' | 'continue'`, default `'stop'`); `stopOnRejectTools`, `messages`,
+  and `defaultMessage` are retained. Composer chip, labels, and styles keep
+  the Approval / Reject policy pair. The Plugins row config key is now
+  `dsh-user-approval#reject-policy`.
+- **Bundle assets.** Shell locale files carry `meta.title`,
+  `meta.description`, and `meta.detail`; `docs/DETAIL.md` embeds
+  `docs/preview.svg`. Each component package ships its own `icon.svg` and
+  localized `locale/en.json` + `locale/zh.json`.
+- **Migrated verification.** The old reject policy tests (8 cases, 27
+  assertions) run under `packages/dsh-user-approval-reject/test/` with the
+  `onReject` values, and the `ApprovalError` / `APPROVAL_REJECTED` drift guard
+  runs in `pnpm test`.
+
+### Changed
+
+- Version bumped to `0.20.0` across the shell and both component packages.
+- `README.md`, `README.zh.md`, `CONTEXT.md`, and this changelog describe the
+  three-package workspace, bundle detail page, reject policy settings, and
+  composer layout.
+- Workspace build, test, and typecheck scripts orchestrate the components and
+  shell; `pnpm-workspace.yaml` includes `packages/*`.
+
+### Verified
+
+- `pnpm test`, `pnpm typecheck`, and `pnpm build` pass in the feature
+  worktree; the migrated reject test reports 8 cases / 27 assertions and the
+  drift check passes.
+
 ## [0.19.0] - 2026-12-21
 
 ### Added
