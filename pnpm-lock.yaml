@@ -9,10 +9,10 @@ importers:
   .:
     dependencies:
       dsh-user-approval-mode:
-        specifier: workspace:*
+        specifier: file:packages/dsh-user-approval-mode
         version: link:packages/dsh-user-approval-mode
       dsh-user-approval-reject:
-        specifier: workspace:*
+        specifier: file:packages/dsh-user-approval-reject
         version: link:packages/dsh-user-approval-reject
     devDependencies:
       '@deepseek-ai/cordis':

@@ -21,7 +21,16 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "docs"
+    "docs",
+    "packages/dsh-user-approval-mode/package.json",
+    "packages/dsh-user-approval-mode/lib",
+    "packages/dsh-user-approval-mode/skills",
+    "packages/dsh-user-approval-mode/locale",
+    "packages/dsh-user-approval-mode/icon.svg",
+    "packages/dsh-user-approval-reject/package.json",
+    "packages/dsh-user-approval-reject/lib",
+    "packages/dsh-user-approval-reject/locale",
+    "packages/dsh-user-approval-reject/icon.svg"
   ],
   "scripts": {
     "build": "pnpm --dir packages/dsh-user-approval-mode build && pnpm --dir packages/dsh-user-approval-reject build && tsc",
@@ -29,8 +38,8 @@
     "typecheck": "pnpm --dir packages/dsh-user-approval-mode typecheck && pnpm --dir packages/dsh-user-approval-reject typecheck && tsc --noEmit"
   },
   "dependencies": {
-    "dsh-user-approval-mode": "workspace:*",
-    "dsh-user-approval-reject": "workspace:*"
+    "dsh-user-approval-mode": "file:packages/dsh-user-approval-mode",
+    "dsh-user-approval-reject": "file:packages/dsh-user-approval-reject"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.5",

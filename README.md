@@ -28,7 +28,7 @@ User approval bundle for DeepSeek Harness. One bundle (`dsh-user-approval`) ship
 | `dsh-user-approval-mode` | `packages/dsh-user-approval-mode` | Approval modes host gate, settings page, composer **Approval** chip, session mode storage, smart classifier, and the bundled shell-style skill. |
 | `dsh-user-approval-reject` | `packages/dsh-user-approval-reject` | Reject policy host waterfall, composer **Reject policy** chip, and the Plugins-page row configuration card. |
 
-All three packages live in the pnpm workspace (`pnpm-workspace.yaml`, `packages/*`) and are versioned together. The root manifest declares both components as workspace dependencies, and each package commits its built `lib/` output.
+All three packages live in the pnpm workspace (`pnpm-workspace.yaml`, `packages/*`) and are versioned together. The root manifest depends on both components with `file:packages/...` and lists their runtime files in its `files` whitelist, so the packed GitHub tarball carries both component packages; each package commits its built `lib/` output.
 
 ## Approval Modes
 
@@ -58,7 +58,7 @@ The modes are inspired by [Qwen Code](https://github.com/QwenLM/Qwen-Code).
 dsh plugin --profile web add github:R-LEI2536/dsh-user-approval-mode
 ```
 
-The built outputs (`lib/`) of the shell and both component packages are committed, so a GitHub install needs no build step: DSH reads each package's `lib/index.js` and (for components) `lib/client.js` directly from the checkout.
+The built outputs (`lib/`) of the shell and both component packages are committed, and the root tarball packs both `packages/` components through its `file:` dependencies, so a GitHub install needs no build step: DSH reads each package's `lib/index.js` and (for components) `lib/client.js` from the installed bundle.
 
 ### From Local Directory (Development)
 

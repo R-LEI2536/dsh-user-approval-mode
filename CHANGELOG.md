@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   composer layout.
 - Workspace build, test, and typecheck scripts orchestrate the components and
   shell; `pnpm-workspace.yaml` includes `packages/*`.
+- The root bundle depends on both component packages with `file:packages/...`
+  and packs their runtime files through its `files` whitelist. `workspace:*`
+  ranges are left untouched in a git-hosted pnpm tarball and fail profile
+  installs with `ERR_PNPM_WORKSPACE_PKG_NOT_FOUND`; relative `file:`
+  dependencies resolve inside the packed bundle instead.
 
 ### Verified
 

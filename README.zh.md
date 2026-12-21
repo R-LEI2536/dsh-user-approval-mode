@@ -28,7 +28,7 @@ DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-user-approval`）
 | `dsh-user-approval-mode` | `packages/dsh-user-approval-mode` | 审批模式宿主闸门、设置页、输入框「审批」芯片、会话模式存储、smart 分类器与自带 shell 风格 skill。 |
 | `dsh-user-approval-reject` | `packages/dsh-user-approval-reject` | 拒绝策略宿主 waterfall、输入框「拒绝策略」芯片与插件页行配置卡。 |
 
-三个包同属 pnpm 工作区（`pnpm-workspace.yaml` 的 `packages/*`）并统一发版。根清单把两个组件声明为工作区依赖；各包均提交自己的构建产物 `lib/`。
+三个包同属 pnpm 工作区（`pnpm-workspace.yaml` 的 `packages/*`）并统一发版。根清单用 `file:packages/...` 依赖两个组件，并在 `files` 白名单里带上它们的运行时文件，因此 GitHub 打包会同时携带两个组件包；各包均提交自己的构建产物 `lib/`。
 
 ## 审批模式
 
@@ -58,7 +58,7 @@ DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-user-approval`）
 dsh plugin --profile web add github:R-LEI2536/dsh-user-approval-mode
 ```
 
-外壳与两个组件包的构建产物 `lib/` 都已随仓库提交，所以 GitHub 安装不需要构建：DSH 直接从 checkout 读取各包的 `lib/index.js` 与组件包的 `lib/client.js`。
+外壳与两个组件包的构建产物 `lib/` 都已随仓库提交，且根包通过 `file:` 依赖把两个 `packages/` 组件打进同一个 tarball，所以 GitHub 安装不需要构建：DSH 直接从已安装的 bundle 读取各包的 `lib/index.js` 与组件包的 `lib/client.js`。
 
 ### 从本地目录安装（开发模式）
 
