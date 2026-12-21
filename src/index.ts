@@ -19,7 +19,8 @@
  * src/approval-skill.ts）。
  *
  * 只读基础命令快路径（`readOnlyCommands`，默认开）：在 request / auto-edit /
- * smart 下，严格解析后的 `pwd` / `ls` / `find` / `wc`（以及链中的 `echo` 段）免审。
+ * smart 下，严格解析后的 `pwd` / `ls` / `find` / `wc` / `grep` / `head`
+ * （以及链中的 `echo` 段）免审。
  * 它与只读 git 层独立，混合链两层都不匹配；规则见 src/read-only-commands.ts
  * 与 docs/adr/0005-read-only-basic-command-layer.md。
  *
@@ -151,8 +152,8 @@ export interface Config {
    *  「shell 一律弹窗」。 */
   readOnlyGitCommands?: boolean
   /** 只读基础命令免审快路径的开关（默认 true，设置页可改）。严格解析后的
-   *  `pwd` / `ls` / `find` / `wc`（以及链中的 `echo` 段）在 request/auto-edit/smart
-   *  下免审；与 git 层独立，关闭则恢复「shell 一律弹窗」。 */
+   *  `pwd` / `ls` / `find` / `wc` / `grep` / `head`（以及链中的 `echo` 段）在
+   *  request/auto-edit/smart 下免审；与 git 层独立，关闭则恢复「shell 一律弹窗」。 */
   readOnlyCommands?: boolean
   /** PTC 顶层 run_code 宽语法开关（默认 true，设置页可改）：放行三类语句——
    *  无调用的纯表达式（算术/比较/模板拼接）、受识别的控制流（if/for/while/
@@ -242,7 +243,7 @@ export const Config: Schema<Config, VolatileConfig> = Schema.object({
     .volatile(),
   readOnlyCommands: Schema.boolean()
     .default(true)
-    .description('Auto-allow a strictly-parsed chain of read-only pwd / ls / find / wc commands (plus echo lines) in the shell family instead of prompting. Turn it off to restore "shell always asks" under request and auto-edit. Independent of readOnlyGitCommands: a mixed chain matches neither layer. See docs/adr/0005-read-only-basic-command-layer.md.')
+    .description('Auto-allow a strictly-parsed chain of read-only basic commands in the shell family instead of prompting. Commands that write, execute, or use the network, and chains with redirection, substitution, or other commands still require approval. Turn it off to restore "shell always asks" under request and auto-edit. Independent of readOnlyGitCommands: a mixed chain matches neither layer. See docs/adr/0005-read-only-basic-command-layer.md.')
     .volatile(),
   runCodePureExpressions: Schema.boolean()
     .default(true)

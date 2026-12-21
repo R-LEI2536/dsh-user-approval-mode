@@ -8,10 +8,11 @@
  *   1. Danger list — compiled deterministic regex; a hit hands off to human.
  *   2. Read-only command fast-paths — a strictly-parsed chain of read-only git
  *      invocations (plus `echo` decoration lines; see `read-only-git.ts`) and
- *      the independent basic-command layer for `pwd` / `ls` / `find` / `wc` chains
- *      (plus `echo`; see `read-only-commands.ts`) auto-approve here, without
- *      touching memory or the LLM. Both are ordered after the danger list on
- *      purpose; a chain must match one layer as a whole, never a mix.
+ *      the independent basic-command layer for `pwd` / `ls` / `find` / `wc` /
+ *      `grep` / `head` chains (plus `echo`; see `read-only-commands.ts`)
+ *      auto-approve here, without touching memory or the LLM. Both are ordered
+ *      after the danger list on purpose; a chain must match one layer as a
+ *      whole, never a mix.
  *      For a top-level `run_code` call the code-structure gate fast-allows
  *      here with the same ordering guarantee (danger list first): a
  *      tools-only program, and — per the `runCodePureExpressions` switch —
@@ -75,8 +76,9 @@ export interface SmartEvaluatorConfig {
    *  configured danger pattern always wins (see `read-only-git.ts`). */
   readonly readOnlyGitCommands: boolean
   /** Deployer kill switch for the read-only basic-command fast-path
-   *  (`pwd` / `ls` / `find` / `wc`, plus `echo` links). Checked after the git
-   *  fast-path and before session memory / the LLM classifier. */
+   *  (`pwd` / `ls` / `find` / `wc` / `grep` / `head`, plus `echo` links).
+   *  Checked after the git fast-path and before session memory / the LLM
+   *  classifier. */
   readonly readOnlyCommands: boolean
   /** Width switch for the run_code code-structure fast-allow: `true`
    *  (default) also admits call-free pure expressions, `false` keeps the
@@ -658,10 +660,11 @@ export function createSmartShellEvaluator(options: {
       if (label !== undefined) return { kind: 'allow', source: 'read-only-git', label }
     }
 
-    // Read-only basic-command fast-path: `pwd` / `ls` / `find` / `wc` chains plus
-    // `echo` links. Independent of the git layer — a mixed chain matches
-    // neither. Skipped for top-level `run_code`, whose code-structure gate
-    // owns that call. Same ordering guarantees as the git fast-path.
+    // Read-only basic-command fast-path: `pwd` / `ls` / `find` / `wc` / `grep` /
+    // `head` chains plus `echo` links. Independent of the git layer — a mixed
+    // chain matches neither. Skipped for top-level `run_code`, whose
+    // code-structure gate owns that call. Same ordering guarantees as the git
+    // fast-path.
     if (exec.name !== 'run_code' && config.readOnlyCommands && command !== undefined) {
       const label = matchReadOnlyCommand(command)
       if (label !== undefined) return { kind: 'allow', source: 'read-only-commands', label }

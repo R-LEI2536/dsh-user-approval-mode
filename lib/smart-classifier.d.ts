@@ -24,8 +24,9 @@ export interface SmartEvaluatorConfig {
      *  configured danger pattern always wins (see `read-only-git.ts`). */
     readonly readOnlyGitCommands: boolean;
     /** Deployer kill switch for the read-only basic-command fast-path
-     *  (`pwd` / `ls` / `find` / `wc`, plus `echo` links). Checked after the git
-     *  fast-path and before session memory / the LLM classifier. */
+     *  (`pwd` / `ls` / `find` / `wc` / `grep` / `head`, plus `echo` links).
+     *  Checked after the git fast-path and before session memory / the LLM
+     *  classifier. */
     readonly readOnlyCommands: boolean;
     /** Width switch for the run_code code-structure fast-allow: `true`
      *  (default) also admits call-free pure expressions, `false` keeps the

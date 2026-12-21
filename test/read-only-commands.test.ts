@@ -2,10 +2,11 @@
  * Unit tests for the read-only basic-command fast-path parser.
  *
  * `matchReadOnlyCommand` is the whole safety story of this layer: it decides
- * which `pwd` / `ls` / `find` / `wc` chains stop prompting under request /
- * auto-edit and which ones skip the smart-mode LLM call. The negative table
- * matters more than the positive one — every entry there is a command that
- * must keep asking, and the parser is deliberately biased towards `undefined`.
+ * which `pwd` / `ls` / `find` / `wc` / `grep` / `head` chains stop prompting
+ * under request / auto-edit and which ones skip the smart-mode LLM call. The
+ * negative table matters more than the positive one — every entry there is a
+ * command that must keep asking, and the parser is deliberately biased
+ * towards `undefined`.
  *
  * The new layer is independent of the read-only git layer: a mixed chain
  * (`git status && pwd`) must match NEITHER. `find` is checked position by
@@ -34,6 +35,14 @@ const ALLOWED: ReadonlyArray<readonly [string, string]> = [
   ['wc -c -- README.md', 'wc'],
   ['wc --files0-from=list', 'wc'],
   ['wc -l "dir name/file"', 'wc'],
+  ['grep pattern file', 'grep'],
+  ['grep -n "needle" src/index.ts', 'grep'],
+  ['grep -r --include="*.ts" pattern .', 'grep'],
+  ['grep -- -x file', 'grep'],
+  ['head file', 'head'],
+  ['head -n 20 README.md', 'head'],
+  ['head -c 100 "dir name/file"', 'head'],
+  ['head --lines=5 file', 'head'],
   ['echo', 'echo'],
   ['echo hello world', 'echo'],
   ['echo "=== x ==="', 'echo'],
@@ -52,6 +61,9 @@ const ALLOWED: ReadonlyArray<readonly [string, string]> = [
   ['find src test -name "*.ts"', 'find'],
   ['pwd && echo "=== x ===" && ls && find . -name "*.ts"', 'pwd + echo + ls + find'],
   ['pwd && wc -l src/index.ts && echo done', 'pwd + wc + echo'],
+  ['ls | head', 'ls + head'],
+  ['wc -l file | head', 'wc + head'],
+  ['grep -n x file | head -n 5', 'grep + head'],
   ['pwd;ls', 'pwd + ls'],
   ['pwd || ls', 'pwd + ls'],
   ['pwd | ls', 'pwd + ls'],
@@ -69,9 +81,7 @@ const DENIED: readonly string[] = [
 
   // Not one of the literal command words (prefixes, paths, quotes, wrappers).
   'cat /etc/passwd',
-  'head -1 file',
   'sed -n 1p file',
-  'grep x file',
   'printf x',
   'cd / && ls',
   'sudo ls',
@@ -88,6 +98,14 @@ const DENIED: readonly string[] = [
   'env ls',
   'sh -c "ls"',
   'FOO=1 ls',
+  'sudo grep x file',
+  '/bin/grep x file',
+  '"grep" x file',
+  'grepfoo x',
+  'sudo head -1 file',
+  '/usr/bin/head -1 file',
+  '"head" -1 file',
+  'headfoo',
 
   // Shell syntax refused for the whole text.
   'ls > out',
@@ -97,6 +115,8 @@ const DENIED: readonly string[] = [
   'pwd > out',
   'wc -l < file',
   'wc -l file > out',
+  'grep x file > out',
+  'head -1 file > out',
   'ls $(pwd)',
   'ls `pwd`',
   'ls (a)',
@@ -109,8 +129,11 @@ const DENIED: readonly string[] = [
   'find . -exec ls {} \\;',
 
   // Chains with a non-basic link, including mixed git/basic chains.
-  'ls | head',
-  'wc -l file | head',
+  'ls | cat',
+  'wc -l file | cat',
+  'grep x file | cat',
+  'head -1 file | cat',
+  'git log | head',
   'ls & rm -rf /',
   'pwd; rm -rf /',
   'pwd && rm -rf /',
@@ -123,6 +146,8 @@ const DENIED: readonly string[] = [
   'ls "dir',
   "ls 'dir",
   'wc -l "file',
+  'grep "x',
+  'head -n 5 "file',
   'echo "x',
   'pwd "x',
   'find . -name "*.md',
