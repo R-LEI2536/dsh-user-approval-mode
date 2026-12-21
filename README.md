@@ -9,8 +9,9 @@ User approval modes plugin for DeepSeek Harness. Five session-scoped modes contr
 - **Five approval modes**: `request`, `auto-edit`, `smart`, `yolo`, and `off`.
 - **Web UI selector and command**: switch modes from the chip under the composer or with `/approval-mode`.
 - **Settings page**: edit tool family lists, sandbox policy, approval template, and the smart-classifier route without restarting DSH.
-- **Smart shell classifier**: a five-step pipeline (danger list → read-only git fast path → session memory → LLM classifier → fail-safe) that auto-approves routine shell calls.
+- **Smart shell classifier**: a five-step pipeline (danger list → read-only git and basic-command fast paths → session memory → LLM classifier → fail-safe) that auto-approves routine shell calls.
 - **Read-only git fast path**: strictly parsed read-only git chains and `echo` lines are allowed without prompting in `request`, `auto-edit`, and `smart`.
+- **Read-only basic command fast path**: strictly parsed `pwd` / `ls` / `find` / `wc` chains and `echo` lines are allowed without prompting in `request`, `auto-edit`, and `smart`.
 - **PTC preset support**: under the `ptc` preset, `run_code` programs are classified by code structure and each `tools.*` sub-call still passes the gate.
 - **Bundled skill**: ships `dsh-approval-shell-style`, which shows the agent which commands are approval-friendly.
 - **Sandbox integration**: switching modes writes the mode's configured sandbox policy.
@@ -28,7 +29,7 @@ The modes are inspired by [Qwen Code](https://github.com/QwenLM/Qwen-Code).
 | `yolo` | Allow | Allow | Allow | Allow | No approval; full automation |
 | `off` | Allow | Allow | Allow | Allow | Disabled; restore default DSH behavior |
 
-¹ Except a strictly parsed read-only command chain (`git status` / `git log` / `git diff`, an `echo "…"` line, or those joined with `&&` `;` `|`), which is allowed without prompting in these three modes — see [Read-only git commands](#read-only-git-commands).
+¹ Except a strictly parsed read-only command chain (read-only git commands, `pwd` / `ls` / `find` / `wc`, an `echo "…"` line, or those joined with `&&` `;` `|`), which is allowed without prompting in these three modes — see [Read-only git commands](#read-only-git-commands) and [Read-only basic commands](#read-only-basic-commands).
 
 **The same table holds under the `ptc` agent preset.** That preset lets the model call only `run_code` directly; every other native tool is reachable only as a `tools.*` binding inside the program. The `run_code` call is classified first, then each sub-call passes the gate under its real tool name. Details and limits: [PTC preset](#ptc-preset-run_code).
 
@@ -76,7 +77,7 @@ The mode selector is the chip under the chat input box in DSH Web. It shows the 
 
 ## Settings
 
-Open **Settings → Approval Modes**. The page exposes the tool family lists, the `readOnlyGitCommands` and `runCodePureExpressions` switches, `sandboxDefaults` for each non-`off` mode, the approval prompt template, and the smart-classifier provider/model/effort pickers. Editable fields are **live** — they apply on the next tool call, with no restart — and **Reset** removes the user override.
+Open **Settings → Approval Modes**. The page exposes the tool family lists, the `readOnlyGitCommands`, `readOnlyCommands`, and `runCodePureExpressions` switches, `sandboxDefaults` for each non-`off` mode, the approval prompt template, and the smart-classifier provider/model/effort pickers. Editable fields are **live** — they apply on the next tool call, with no restart — and **Reset** removes the user override.
 
 Values resolve in three layers:
 
@@ -155,6 +156,7 @@ The four lists are pinned by `test/tool-family-defaults.test.ts`.
 | `autoAllowTools` | string[] | see table above | Tools that always bypass approval, regardless of family |
 | `unclassified` | string | `ask` | Strategy for unclassified tools: `ask` or `allow` |
 | `readOnlyGitCommands` | boolean | `true` | Allow strictly parsed read-only command chains (see [Read-only git commands](#read-only-git-commands)) |
+| `readOnlyCommands` | boolean | `true` | Allow strictly parsed read-only `pwd` / `ls` / `find` / `wc` chains (see [Read-only basic commands](#read-only-basic-commands)) |
 | `runCodePureExpressions` | boolean | `true` | Allow the widened top-level `run_code` grammar; `false` restores the strict grammar (see [PTC preset](#ptc-preset-run_code)) |
 | `sandboxDefaults` | object | all non-`off` modes `workspace-write` | Sandbox policy written when switching into each mode; `off` restores the composition default |
 | `askReason` | string | `[{family}] Tool: {tool} \| Mode: {mode}` | Approval dialog template. Placeholders: `{tool}`, `{mode}`, `{family}` |
@@ -196,6 +198,18 @@ A shell command is exempt only when every link is a strictly parsed read-only li
 - **Never exempt**: redirection (`>`, `>>`, `<`, `2>&1`), substitution, quoted git arguments, pipes to non-git consumers, wrappers or env prefixes, `cd repo && git status`, config/path global options, `--output*` / `--ext-diff` / `--textconv`, writing forms, `config` / `symbolic-ref` / `grep` / `cat-file`, and every network command (`fetch`, `pull`, `clone`, `ls-remote`, `remote show`).
 - **Switch**: turn `readOnlyGitCommands` off to restore "shell always asks" under `request` and `auto-edit` (and remove the shortcut from `smart`). Allowed calls log `[dsh-user-approval[read-only-git]] decision=allow detail=<label>`.
 - **Known ceiling**: `diff` / `log` / `show` / `blame` can still run a repository-configured textconv filter or external diff driver; only explicit `--ext-diff` / `--textconv` are rejected. See [ADR 0003](docs/adr/0003-read-only-command-fast-path.md).
+
+### Read-only basic commands
+
+A shell command is exempt only when every link is a strictly parsed `pwd`, `ls`, `find`, or `wc` invocation, or an `echo` line:
+
+- **Allowed**: `pwd`, `ls`, and `wc` with any arguments. `wc` accepts both options and file paths, including `--files0-from`; it only reads its input and prints counts, so it has no writing or executing option. `find` accepts leading `-H` / `-L` / `-P`, starting paths, and an expression built only from the whitelisted predicates below. `echo "…"` may join the chain.
+- **Chains**: links joined by `;`, `&`, `|`, `&&`, `||`, or a newline are exempt only if every link is one of these commands or `echo`. A chain containing an unsupported command (`wc -l file | head`) or a mixed git/basic chain (`git status && wc -l README.md`) keeps asking; the two fast-path layers never cross-match.
+- **`find` allowlist**: zero-argument predicates and operators `-true`, `-false`, `-empty`, `-nouser`, `-nogroup`, `-readable`, `-writable`, `-executable`, `-print`, `-print0`, `-ls`, `-prune`, `-quit`, `!`, `-not`, `,`, `-a`, `-and`, `-o`, `-or`; one-argument predicates `-name`, `-iname`, `-path`, `-ipath`, `-wholename`, `-iwholename`, `-regex`, `-iregex`, `-lname`, `-ilname`, `-type`, `-xtype`, `-size`, `-mtime`, `-mmin`, `-atime`, `-amin`, `-ctime`, `-cmin`, `-newer`, `-anewer`, `-cnewer`, `-user`, `-group`, `-uid`, `-gid`, `-perm`, `-links`, `-inum`, `-samefile`, `-fstype`, `-maxdepth`, `-mindepth`, `-used`, `-printf`, and the `-newerXY` forms such as `-newermt`. Arguments are consumed by position, so `find . -name "-delete"` passes while `find . "-delete"` and `find . -name x -delete` ask.
+- **Never exempt**: `find` write/execute actions (`-delete`, `-exec`, `-execdir`, `-ok`, `-okdir`, `-fprint`, `-fprint0`, `-fprintf`, `-fls`, `-D`, `-O`, `-files0-from`), unlisted predicates and abbreviations, missing predicate operands, parentheses grouping, backslash escapes, redirection, substitution, quoted separators, wrappers or paths (`sudo ls`, `/bin/ls`, `"ls" -la`, `sudo wc`, `/usr/bin/wc`, `"wc" -l`, `cd / && ls`), and any mixed chain that includes a git or other command (`git status && pwd` matches neither layer).
+- **Quotes**: arguments are tokenized with shell quoting rules (single/double quotes group and are removed, adjacent fragments concatenate); an unclosed quote asks. `$`, backticks, and backslashes are rejected for the whole text.
+- **Switch**: turn `readOnlyCommands` off to restore "shell always asks" under `request` and `auto-edit` (and remove the shortcut from `smart`). Allowed calls log `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`.
+- **Boundaries**: the same conservative ceilings as the git layer apply — `find . -name "a;b"` asks because splitting is not quote-aware, and `find . -printf "%p\n"` asks because backslashes are rejected. See [ADR 0005](docs/adr/0005-read-only-basic-command-layer.md).
 
 ## Known Limitations
 

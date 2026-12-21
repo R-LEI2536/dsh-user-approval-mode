@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Read-only basic command fast-path.** A new independent layer
+  (`src/read-only-commands.ts`) auto-allows strictly parsed `pwd`, `ls`, and
+  `find` chains (plus `echo` links) under `request`, `auto-edit`, and `smart`.
+  `find` is checked position by position against a whitelist of read-only
+  predicates and operators; write/execute actions, unknown predicates,
+  abbreviations, missing operands, parentheses, and backslash escapes keep
+  asking. The existing read-only git layer is unchanged, and the two layers do
+  not cross-match: a mixed chain such as `git status && pwd` still asks.
+- **`wc` joins the read-only basic command fast-path.** `wc` invocations now
+  match the same `readOnlyCommands` switch and decision-log tag as `pwd` /
+  `ls` / `find`. Its options and file paths (including `--files0-from`) are
+  accepted because it only reads input and prints line, word, and byte counts;
+  `sudo wc`, `/usr/bin/wc`, `"wc" -l`, redirection, unclosed quotes,
+  non-basic consumers (`wc -l file | head`), and mixed git/basic chains
+  (`git status && wc -l README.md`) still ask. READMEs, CONTEXT.md, the
+  bundled shell-style skill, and ADR 0005 were updated.
+- **`readOnlyCommands` setting.** New volatile boolean (default `true`) on the
+  settings page under "只读基础命令 / Read-only basic commands"; turning it off
+  restores "shell always asks" for the basic commands. Allowed calls log
+  `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`.
+- Documentation: READMEs, CONTEXT, the bundled shell-style skill, and
+  `docs/adr/0005-read-only-basic-command-layer.md`.
+
 ### Fixed
 
 - **The Smart classifier model directory loads against DSH `0.3.0-rc.4`.**
@@ -18,6 +43,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `remote.models`; the Provider / Model / Reasoning pickers load again.
   Verified with `pnpm typecheck`, `pnpm test`, and `pnpm build`; live
   `0.3.0-rc.4` host verification remains pending.
+
+### Verified
+
+- `pnpm typecheck`, `pnpm test`, and `pnpm build` pass after the merge;
+  `lib/` was regenerated.
 
 ## [0.17.1] - 2026-12-20
 

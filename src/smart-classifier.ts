@@ -6,10 +6,12 @@
  * under the smart approval mode:
  *
  *   1. Danger list — compiled deterministic regex; a hit hands off to human.
- *   2. Read-only command fast-path — a strictly-parsed chain of read-only git
- *      invocations (plus `echo` decoration lines) auto-approves here, without
- *      touching memory or the LLM (see `read-only-git.ts`). Ordered after the
- *      danger list on purpose.
+ *   2. Read-only command fast-paths — a strictly-parsed chain of read-only git
+ *      invocations (plus `echo` decoration lines; see `read-only-git.ts`) and
+ *      the independent basic-command layer for `pwd` / `ls` / `find` / `wc` chains
+ *      (plus `echo`; see `read-only-commands.ts`) auto-approve here, without
+ *      touching memory or the LLM. Both are ordered after the danger list on
+ *      purpose; a chain must match one layer as a whole, never a mix.
  *      For a top-level `run_code` call the code-structure gate fast-allows
  *      here with the same ordering guarantee (danger list first): a
  *      tools-only program, and — per the `runCodePureExpressions` switch —
@@ -37,6 +39,7 @@ import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { DEFAULT_SMART_DANGER_PATTERNS } from './smart-danger-patterns.js'
 import { DEFAULT_SMART_CLASSIFIER_PROMPT } from './smart-prompt.js'
 import { matchReadOnlyGitCommand } from './read-only-git.js'
+import { matchReadOnlyCommand } from './read-only-commands.js'
 import {
   runCodeGateAllows,
   runCodeGateVerdict,
@@ -71,6 +74,10 @@ export interface SmartEvaluatorConfig {
    *  checked after the danger list and before the LLM classifier, so a
    *  configured danger pattern always wins (see `read-only-git.ts`). */
   readonly readOnlyGitCommands: boolean
+  /** Deployer kill switch for the read-only basic-command fast-path
+   *  (`pwd` / `ls` / `find` / `wc`, plus `echo` links). Checked after the git
+   *  fast-path and before session memory / the LLM classifier. */
+  readonly readOnlyCommands: boolean
   /** Width switch for the run_code code-structure fast-allow: `true`
    *  (default) also admits call-free pure expressions, `false` keeps the
    *  strict grammar. The tools-only verdict fast-allows either way. */
@@ -117,6 +124,7 @@ export interface SmartModelSelection {
 export type SmartShellDecision =
   | { readonly kind: 'allow'; readonly source: 'remembered' | 'classifier'; readonly selection?: SmartModelSelection }
   | { readonly kind: 'allow'; readonly source: 'read-only-git'; readonly label: string }
+  | { readonly kind: 'allow'; readonly source: 'read-only-commands'; readonly label: string }
   | { readonly kind: 'allow'; readonly source: 'run-code-gate'; readonly label: string }
   | { readonly kind: 'ask'; readonly detail: string; readonly selection?: SmartModelSelection }
 
@@ -187,7 +195,7 @@ export function parseSmartClassifierVerdict(text: string): 'approve' | 'ask' | u
  *  parsed the JSON; we just take `.command` if it looks like the tool
  *  schema's expected `{ command: string }` shape, otherwise stringify.
  *  A top-level `run_code` call carries its program in `.code` instead: the
- *  classifier evidence, the read-only git fast-path, and the session-memory
+ *  classifier evidence, the read-only fast-paths, and the session-memory
  *  key all read the program text, not the wrapper JSON. */
 export function commandFromArguments(args: unknown, toolName?: string): string | undefined {
   if (args === undefined) return undefined
@@ -648,6 +656,15 @@ export function createSmartShellEvaluator(options: {
     if (config.readOnlyGitCommands && command !== undefined) {
       const label = matchReadOnlyGitCommand(command)
       if (label !== undefined) return { kind: 'allow', source: 'read-only-git', label }
+    }
+
+    // Read-only basic-command fast-path: `pwd` / `ls` / `find` / `wc` chains plus
+    // `echo` links. Independent of the git layer — a mixed chain matches
+    // neither. Skipped for top-level `run_code`, whose code-structure gate
+    // owns that call. Same ordering guarantees as the git fast-path.
+    if (exec.name !== 'run_code' && config.readOnlyCommands && command !== undefined) {
+      const label = matchReadOnlyCommand(command)
+      if (label !== undefined) return { kind: 'allow', source: 'read-only-commands', label }
     }
 
     // run_code code-structure fast-allow. Positioned with the read-only git

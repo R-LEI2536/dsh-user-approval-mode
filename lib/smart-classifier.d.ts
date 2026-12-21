@@ -23,6 +23,10 @@ export interface SmartEvaluatorConfig {
      *  checked after the danger list and before the LLM classifier, so a
      *  configured danger pattern always wins (see `read-only-git.ts`). */
     readonly readOnlyGitCommands: boolean;
+    /** Deployer kill switch for the read-only basic-command fast-path
+     *  (`pwd` / `ls` / `find` / `wc`, plus `echo` links). Checked after the git
+     *  fast-path and before session memory / the LLM classifier. */
+    readonly readOnlyCommands: boolean;
     /** Width switch for the run_code code-structure fast-allow: `true`
      *  (default) also admits call-free pure expressions, `false` keeps the
      *  strict grammar. The tools-only verdict fast-allows either way. */
@@ -81,6 +85,10 @@ export type SmartShellDecision = {
     readonly label: string;
 } | {
     readonly kind: 'allow';
+    readonly source: 'read-only-commands';
+    readonly label: string;
+} | {
+    readonly kind: 'allow';
     readonly source: 'run-code-gate';
     readonly label: string;
 } | {
@@ -110,7 +118,7 @@ export declare function parseSmartClassifierVerdict(text: string): 'approve' | '
  *  parsed the JSON; we just take `.command` if it looks like the tool
  *  schema's expected `{ command: string }` shape, otherwise stringify.
  *  A top-level `run_code` call carries its program in `.code` instead: the
- *  classifier evidence, the read-only git fast-path, and the session-memory
+ *  classifier evidence, the read-only fast-paths, and the session-memory
  *  key all read the program text, not the wrapper JSON. */
 export declare function commandFromArguments(args: unknown, toolName?: string): string | undefined;
 /** Result of reading the newest genuine user message: the joined text (or

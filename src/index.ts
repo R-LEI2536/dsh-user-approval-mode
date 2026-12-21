@@ -18,6 +18,11 @@
  * `skills/dsh-approval-shell-style/SKILL.md` 的形式提供给会话（见
  * src/approval-skill.ts）。
  *
+ * 只读基础命令快路径（`readOnlyCommands`，默认开）：在 request / auto-edit /
+ * smart 下，严格解析后的 `pwd` / `ls` / `find` / `wc`（以及链中的 `echo` 段）免审。
+ * 它与只读 git 层独立，混合链两层都不匹配；规则见 src/read-only-commands.ts
+ * 与 docs/adr/0005-read-only-basic-command-layer.md。
+ *
  * 切换模式（`/approval-mode <mode>`）时联动写入 `sandbox/mode`：
  * request/auto-edit/yolo → 配置默认（默认 workspace-write）；off → 组合默认。
  * 三个旋钮（approval/mode、sandbox/mode、approval/policy）互相独立、last-write-wins。
@@ -55,6 +60,7 @@ import {
   type SmartSessionMemory,
 } from './smart-classifier.js'
 import { matchReadOnlyGitCommand } from './read-only-git.js'
+import { matchReadOnlyCommand } from './read-only-commands.js'
 import { registerApprovalShellSkill } from './approval-skill.js'
 import { DEFAULT_SMART_CLASSIFIER_PROMPT } from './smart-prompt.js'
 import {
@@ -142,6 +148,10 @@ export interface Config {
    *  单条只读 git 调用在 request/auto-edit/smart 下免审；关闭则恢复
    *  「shell 一律弹窗」。 */
   readOnlyGitCommands?: boolean
+  /** 只读基础命令免审快路径的开关（默认 true，设置页可改）。严格解析后的
+   *  `pwd` / `ls` / `find` / `wc`（以及链中的 `echo` 段）在 request/auto-edit/smart
+   *  下免审；与 git 层独立，关闭则恢复「shell 一律弹窗」。 */
+  readOnlyCommands?: boolean
   /** PTC 顶层 run_code 宽语法开关（默认 true，设置页可改）：放行三类语句——
    *  无调用的纯表达式（算术/比较/模板拼接）、受识别的控制流（if/for/while/
    *  switch/try，体递归套用同一语法）、白名单内建方法（map/slice/sort/
@@ -174,7 +184,7 @@ export interface Config {
 }
 
 /**
- * 运行时 Config：10 个设置页可编辑字段包在 `Volatile<T>` 引用里（live，随 profile
+ * 运行时 Config：11 个设置页可编辑字段包在 `Volatile<T>` 引用里（live，随 profile
  * user 层更新），其余 8 个部署方-only 字段为启动时定值的普通值。类型镜像
  * `Config` schema（含 `.volatile()` 链）的校验输出，apply 按此形状读配置。
  */
@@ -186,6 +196,7 @@ export interface VolatileConfig {
   autoAllowTools: Volatile<string[]>
   unclassified: 'ask' | 'allow'
   readOnlyGitCommands: Volatile<boolean>
+  readOnlyCommands: Volatile<boolean>
   runCodePureExpressions: Volatile<boolean>
   sandboxDefaults: Volatile<Partial<Record<'request' | 'auto-edit' | 'smart' | 'yolo', 'read-only' | 'workspace-write' | 'danger-full-access'>>>
   askReason: Volatile<string>
@@ -226,6 +237,10 @@ export const Config: Schema<Config, VolatileConfig> = Schema.object({
   readOnlyGitCommands: Schema.boolean()
     .default(true)
     .description('Auto-allow a single strictly-parsed read-only git command (git status, git log, git diff, …) in the shell family instead of prompting. Turn it off to restore "shell always asks" under request and auto-edit. See docs/adr/0003-read-only-command-fast-path.md.')
+    .volatile(),
+  readOnlyCommands: Schema.boolean()
+    .default(true)
+    .description('Auto-allow a strictly-parsed chain of read-only pwd / ls / find / wc commands (plus echo lines) in the shell family instead of prompting. Turn it off to restore "shell always asks" under request and auto-edit. Independent of readOnlyGitCommands: a mixed chain matches neither layer. See docs/adr/0005-read-only-basic-command-layer.md.')
     .volatile(),
   runCodePureExpressions: Schema.boolean()
     .default(true)
@@ -387,6 +402,7 @@ export function apply(ctx: Context, config: VolatileConfig): void {
     autoAllowTools: [...config.autoAllowTools.get()],
     unclassified: config.unclassified,
     readOnlyGitCommands: config.readOnlyGitCommands.get(),
+    readOnlyCommands: config.readOnlyCommands.get(),
     runCodePureExpressions: config.runCodePureExpressions.get(),
     sandboxDefaults: { ...config.sandboxDefaults.get() },
     askReason: config.askReason.get(),
@@ -497,6 +513,16 @@ export function apply(ctx: Context, config: VolatileConfig): void {
     }
   }
 
+  // Logger for the read-only basic-command fast-path. Same posture and
+  // greppability convention as the git fast-path logger.
+  const logReadOnlyCommandAllow = (label: string): void => {
+    try {
+      ctx.logger.info(`[dsh-user-approval[read-only-commands]] decision=allow detail=${label}`)
+    } catch {
+      // Swallow logger failures; the decision has already been computed.
+    }
+  }
+
   // Logger for the run_code evidence splitter (smart mode, LLM evidence
   // only): one greppable line per strip / abort decision, same posture
   // and convention as the fast-path loggers it mirrors.
@@ -542,6 +568,7 @@ export function apply(ctx: Context, config: VolatileConfig): void {
       smartModel: cfg.smartModel ?? null,
       smartReasoningEffort: cfg.smartReasoningEffort ?? null,
       readOnlyGitCommands: cfg.readOnlyGitCommands ?? true,
+      readOnlyCommands: cfg.readOnlyCommands ?? true,
       runCodePureExpressions: cfg.runCodePureExpressions ?? true,
     }
     const patterns = compileSmartDangerPatterns(smartCfg.smartDangerPatterns, smartCfg.smartExtraDangerPatterns)
@@ -595,13 +622,17 @@ export function apply(ctx: Context, config: VolatileConfig): void {
       const code = runCodeProgramFromArguments(exec.arguments)
       const preview = code === undefined ? undefined : runCodePreview(code)
       if (mode === 'smart') {
-        // 五步流水线，code 作为 command（危险清单 → 代码结构快放 → 只读 git
-        // 快路径 → 会话记忆 → LLM → 兜底），与 shell 同构；危险清单先于快放，
+        // 五步流水线，code 作为 command（危险清单 → 代码结构快放 → 只读 git /
+        // 基础命令快路径 → 会话记忆 → LLM → 兜底），与 shell 同构；危险清单先于快放，
         // 部署方 pattern 不可被白名单绕过；smart 不是硬边界。
         const verdict = await smartEvaluator(exec, agent.session)
         if (verdict.kind === 'allow') {
           if (verdict.source === 'read-only-git') {
             logReadOnlyGitAllow(verdict.label)
+            return { kind: 'allow' }
+          }
+          if (verdict.source === 'read-only-commands') {
+            logReadOnlyCommandAllow(verdict.label)
             return { kind: 'allow' }
           }
           if (verdict.source === 'run-code-gate') {
@@ -635,17 +666,23 @@ export function apply(ctx: Context, config: VolatileConfig): void {
     const family = familyOf(exec.name)
     if (family === 'readonly') return decision
 
-    // 只读命令快路径（含用 && / ; / | 串起来的链与 echo 装饰行）：只在 shell
-    // 族本来会被拦的两个模式下有意义。
+    // 只读命令快路径（git 层与基础命令层；含用 && / ; / | 串起来的链与 echo
+    // 装饰行）：只在 shell 族本来会被拦的两个模式下有意义。
     // off / yolo 必须原样返回下游 decision（不重建对象、不写日志）；
-    // smart 在 evaluator 内自行处理（见 docs/adr/0003）。
+    // smart 在 evaluator 内自行处理（见 docs/adr/0003 与 0005）。
     const shellWouldAsk = mode === 'request' || mode === 'auto-edit'
+    const commandText = shellWouldAsk && family === 'shell'
+      ? commandFromArguments(exec.arguments)
+      : undefined
     const gitLabel = shellWouldAsk && family === 'shell' && cfg.readOnlyGitCommands !== false
-      ? matchReadOnlyGitCommand(commandFromArguments(exec.arguments))
+      ? matchReadOnlyGitCommand(commandText)
+      : undefined
+    const basicLabel = shellWouldAsk && family === 'shell' && cfg.readOnlyCommands !== false
+      ? matchReadOnlyCommand(commandText)
       : undefined
 
     // Smart 模式 + shell 族：先做提权拦截，再走裁决流水线（危险清单
-    // → 只读命令快路径 → 会话记忆 → LLM 分类器 → fail-safe）。提权强制
+    // → 只读 git / 基础命令快路径 → 会话记忆 → LLM 分类器 → fail-safe）。提权强制
     // ask，分类器与快路径都不会代决 sandbox 升级——即使下游 preset 配成
     // auto-allow。
     if (mode === 'smart' && family === 'shell') {
@@ -681,6 +718,10 @@ export function apply(ctx: Context, config: VolatileConfig): void {
           logReadOnlyGitAllow(verdict.label)
           return { kind: 'allow' }
         }
+        if (verdict.source === 'read-only-commands') {
+          logReadOnlyCommandAllow(verdict.label)
+          return { kind: 'allow' }
+        }
         if (verdict.source === 'run-code-gate') {
           // 防御分支：shell 族调用不会返回该 source（快放只对 run_code 生效），
           // 但类型联合要求穷尽；万一上游改动语义，行为与 read-only-git 一致。
@@ -696,6 +737,11 @@ export function apply(ctx: Context, config: VolatileConfig): void {
 
     if (gitLabel !== undefined) {
       logReadOnlyGitAllow(gitLabel)
+      return { kind: 'allow' }
+    }
+
+    if (basicLabel !== undefined) {
+      logReadOnlyCommandAllow(basicLabel)
       return { kind: 'allow' }
     }
 

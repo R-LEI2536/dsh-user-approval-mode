@@ -18,6 +18,11 @@
  * `skills/dsh-approval-shell-style/SKILL.md` 的形式提供给会话（见
  * src/approval-skill.ts）。
  *
+ * 只读基础命令快路径（`readOnlyCommands`，默认开）：在 request / auto-edit /
+ * smart 下，严格解析后的 `pwd` / `ls` / `find` / `wc`（以及链中的 `echo` 段）免审。
+ * 它与只读 git 层独立，混合链两层都不匹配；规则见 src/read-only-commands.ts
+ * 与 docs/adr/0005-read-only-basic-command-layer.md。
+ *
  * 切换模式（`/approval-mode <mode>`）时联动写入 `sandbox/mode`：
  * request/auto-edit/yolo → 配置默认（默认 workspace-write）；off → 组合默认。
  * 三个旋钮（approval/mode、sandbox/mode、approval/policy）互相独立、last-write-wins。
@@ -83,6 +88,10 @@ export interface Config {
      *  单条只读 git 调用在 request/auto-edit/smart 下免审；关闭则恢复
      *  「shell 一律弹窗」。 */
     readOnlyGitCommands?: boolean;
+    /** 只读基础命令免审快路径的开关（默认 true，设置页可改）。严格解析后的
+     *  `pwd` / `ls` / `find` / `wc`（以及链中的 `echo` 段）在 request/auto-edit/smart
+     *  下免审；与 git 层独立，关闭则恢复「shell 一律弹窗」。 */
+    readOnlyCommands?: boolean;
     /** PTC 顶层 run_code 宽语法开关（默认 true，设置页可改）：放行三类语句——
      *  无调用的纯表达式（算术/比较/模板拼接）、受识别的控制流（if/for/while/
      *  switch/try，体递归套用同一语法）、白名单内建方法（map/slice/sort/
@@ -114,7 +123,7 @@ export interface Config {
     smartClassifierPrompt?: string;
 }
 /**
- * 运行时 Config：10 个设置页可编辑字段包在 `Volatile<T>` 引用里（live，随 profile
+ * 运行时 Config：11 个设置页可编辑字段包在 `Volatile<T>` 引用里（live，随 profile
  * user 层更新），其余 8 个部署方-only 字段为启动时定值的普通值。类型镜像
  * `Config` schema（含 `.volatile()` 链）的校验输出，apply 按此形状读配置。
  */
@@ -126,6 +135,7 @@ export interface VolatileConfig {
     autoAllowTools: Volatile<string[]>;
     unclassified: 'ask' | 'allow';
     readOnlyGitCommands: Volatile<boolean>;
+    readOnlyCommands: Volatile<boolean>;
     runCodePureExpressions: Volatile<boolean>;
     sandboxDefaults: Volatile<Partial<Record<'request' | 'auto-edit' | 'smart' | 'yolo', 'read-only' | 'workspace-write' | 'danger-full-access'>>>;
     askReason: Volatile<string>;

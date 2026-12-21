@@ -1,5 +1,5 @@
 /**
- * ApprovalModeSettings: the settings.section page for editing the ten
+ * ApprovalModeSettings: the settings.section page for editing the eleven
  * user-facing Config fields. Bound to the plugin entry's volatile Config via
  * the injected configuration form; reads via `form.getSnapshot()`, writes via
  * `form.set()` (merge into the profile user layer) or `form.unset(field)`
@@ -57,6 +57,7 @@ const FALLBACK: Required<Config> = {
   autoAllowTools: ['ask_user_question', 'exit_plan_mode', 'job_output', 'skill', 'subagent', 'subagent_fork', 'present', 'wait_agent', 'send_message', 'job_kill', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'run_code', 'mnemon_document_create', 'mnemon_document_manage', 'mnemon_document_search', 'mnemon_forget', 'mnemon_link', 'mnemon_memory_bodies', 'mnemon_memory_body_create', 'mnemon_memory_body_merge', 'mnemon_memory_body_update', 'mnemon_recall', 'mnemon_related', 'mnemon_remember', 'mnemon_runtime_memory', 'mnemon_status', 'mnemon_subagent_result', 'mnemon_view_action', 'mnemon_view_route'],
   unclassified: 'ask',
   readOnlyGitCommands: true,
+  readOnlyCommands: true,
   runCodePureExpressions: true,
   sandboxDefaults: { request: 'workspace-write', 'auto-edit': 'workspace-write', smart: 'workspace-write', yolo: 'workspace-write' },
   askReason: '[{family}] Tool: {tool} | Mode: {mode}',
@@ -82,6 +83,7 @@ function readValue(snapshotValue: Config | undefined): Required<Config> {
     autoAllowTools: c.autoAllowTools ?? FALLBACK.autoAllowTools,
     unclassified: c.unclassified ?? FALLBACK.unclassified,
     readOnlyGitCommands: c.readOnlyGitCommands ?? FALLBACK.readOnlyGitCommands,
+    readOnlyCommands: c.readOnlyCommands ?? FALLBACK.readOnlyCommands,
     runCodePureExpressions: c.runCodePureExpressions ?? FALLBACK.runCodePureExpressions,
     sandboxDefaults: c.sandboxDefaults ?? FALLBACK.sandboxDefaults,
     askReason: c.askReason ?? FALLBACK.askReason,
@@ -475,6 +477,21 @@ export function ApprovalModeSettings({ form, directory, t }: ApprovalModeSetting
               disabled={busy.has('readOnlyGitCommands')}
               label={t('field.readOnlyGitCommands')}
               onChange={(next) => { void commitField('readOnlyGitCommands', next) }}
+            />
+          </FieldShell>
+
+          <FieldShell
+            label={t('field.readOnlyCommands')}
+            descKey="desc.readOnlyCommands"
+            t={t}
+            onReset={() => { reset('readOnlyCommands') }}
+            resetLabel={t('reset.label')}
+          >
+            <Switch
+              checked={value.readOnlyCommands}
+              disabled={busy.has('readOnlyCommands')}
+              label={t('field.readOnlyCommands')}
+              onChange={(next) => { void commitField('readOnlyCommands', next) }}
             />
           </FieldShell>
 
