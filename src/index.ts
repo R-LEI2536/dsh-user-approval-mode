@@ -1,2 +1,2 @@
-/** dsh-user-approval bundle shell; component rows live in `cordis.patch.yml`. */
+/** dsh-approval-policy-bundle shell; component rows live in `cordis.patch.yml`. */
 export {}

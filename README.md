@@ -1,13 +1,13 @@
-# dsh-user-approval
+# dsh-approval-policy-bundle
 
 **Version 0.20.0** | [中文](./README.zh.md)
 
-User approval bundle for DeepSeek Harness. One bundle (`dsh-user-approval`) ships two components: **Approval modes** (`dsh-user-approval-mode`) controls when tools require confirmation, and **Reject policy** (`dsh-user-approval-reject`) controls what the model sees after you reject a tool call and whether that rejection also ends the current turn.
+User approval bundle for DeepSeek Harness. One bundle (`dsh-approval-policy-bundle`) ships two components: **Approval modes** (`dsh-user-approval-mode`) controls when tools require confirmation, and **Reject policy** (`dsh-user-approval-reject`) controls what the model sees after you reject a tool call and whether that rejection also ends the current turn.
 
 ## Features
 
 - **Five approval modes**: `request`, `auto-edit`, `smart`, `yolo`, and `off`.
-- **Two independently switchable components in one bundle**: the Plugins page detail lists **Approval modes** and **Reject policy** under the `dsh-user-approval` bundle, each with its own icon, localized title/description, and switched state.
+- **Two independently switchable components in one bundle**: the Plugins page detail lists **Approval modes** and **Reject policy** under the `dsh-approval-policy-bundle` bundle, each with its own icon, localized title/description, and switched state.
 - **Reject policy rewriting and turn stop**: the `onReject` setting (`'stop'` default, or `'continue'`) decides whether a rejected tool call ends the turn, while `messages` / `defaultMessage` rewrite the denial text and `stopOnRejectTools` scopes the behavior. The composer keeps both chips — **Approval** and **Reject policy** — and the Plugins page gives the reject row a configuration card.
 - **Web UI selector and command**: switch modes from the chip under the composer or with `/approval-mode`.
 - **Settings page**: edit tool family lists, sandbox policy, approval template, and the smart-classifier route without restarting DSH.
@@ -24,7 +24,7 @@ User approval bundle for DeepSeek Harness. One bundle (`dsh-user-approval`) ship
 
 | Package | Directory | Role |
 |---------|-----------|------|
-| `dsh-user-approval` | repository root | Bundle shell: bundle title/description, icon, preview detail, and `cordis.patch.yml` inserting both component rows. Its entry exports nothing and registers no host or client behavior. |
+| `dsh-approval-policy-bundle` | repository root | Bundle shell: bundle title/description, icon, preview detail, and `cordis.patch.yml` inserting both component rows. Its entry exports nothing and registers no host or client behavior. |
 | `dsh-user-approval-mode` | `packages/dsh-user-approval-mode` | Approval modes host gate, settings page, composer **Approval** chip, session mode storage, smart classifier, and the bundled shell-style skill. |
 | `dsh-user-approval-reject` | `packages/dsh-user-approval-reject` | Reject policy host waterfall, composer **Reject policy** chip, and the Plugins-page row configuration card. |
 
@@ -67,7 +67,7 @@ pnpm install && pnpm build
 dsh plugin --profile web add /path/to/dsh-user-approval
 ```
 
-The repository is the `dsh-user-approval` bundle shell; the two components are workspace packages under `packages/`. Run `pnpm build` after cloning and after every change under any package's `src/`; otherwise the Web UI keeps serving the previous bundle. Tests and typechecks run across all three packages:
+The repository is the `dsh-approval-policy-bundle` shell; the two components are workspace packages under `packages/`. Run `pnpm build` after cloning and after every change under any package's `src/`; otherwise the Web UI keeps serving the previous bundle. Tests and typechecks run across all three packages:
 
 ```bash
 pnpm test        # approval-mode tests + reject-policy tests and drift guard
@@ -98,7 +98,7 @@ The mode selector is the chip under the chat input box in DSH Web. It shows the 
 
 Open **Settings → Approval Modes**. The page exposes the tool family lists, the `readOnlyGitCommands`, `readOnlyCommands`, and `runCodePureExpressions` switches, `sandboxDefaults` for each non-`off` mode, the approval prompt template, and the smart-classifier provider/model/effort pickers. Editable fields are **live** — they apply on the next tool call, with no restart — and **Reset** removes the user override.
 
-The reject policy component is configured from the **Reject policy** row on the **Plugins** page (the row's Configure control opens its card) or live from the **Reject policy** composer chip. Its settings namespace is `reject-policy` and its Plugins row config key is `dsh-user-approval#reject-policy`.
+The reject policy component is configured from the **Reject policy** row on the **Plugins** page (the row's Configure control opens its card) or live from the **Reject policy** composer chip. Its settings namespace is `reject-policy` and its Plugins row config key is `dsh-approval-policy-bundle#reject-policy`.
 
 Values resolve in three layers:
 
@@ -262,7 +262,7 @@ import { REJECT_POLICY_SETTINGS_NAMESPACE } from 'dsh-user-approval-reject'
 await ctx.settings.update(REJECT_POLICY_SETTINGS_NAMESPACE, { onReject: 'continue' })
 ```
 
-The component's settings namespace/row id is `reject-policy`; the config card slot key is `dsh-user-approval#reject-policy`.
+The component's settings namespace/row id is `reject-policy`; the config card slot key is `dsh-approval-policy-bundle#reject-policy`.
 
 ## Known Limitations
 

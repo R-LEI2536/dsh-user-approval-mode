@@ -32,9 +32,11 @@ const COMPONENT_FILES: Record<string, readonly string[]> = {
 
 test('root bundle depends on components with packed file: ranges', () => {
   const manifest = JSON.parse(readFileSync(ROOT_MANIFEST, 'utf8')) as {
+    name?: unknown
     files?: unknown
     dependencies?: Record<string, unknown>
   }
+  assert.equal(manifest.name, 'dsh-approval-policy-bundle', 'root bundle name must stay distinct from the official @deepseek-ai/dsh-user-approval package')
   assert.ok(Array.isArray(manifest.files), 'root package.json must declare a files whitelist')
   for (const [name, files] of Object.entries(COMPONENT_FILES)) {
     assert.equal(

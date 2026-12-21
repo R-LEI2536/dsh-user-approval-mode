@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
 		/** 列出可广告的 onReject 值，给设置 UI / 命令校验用。 */
 		const ON_REJECT_VALUES = ["stop", "continue"];
 		/** 外壳 bundle 包名；`plugins.row.config` key 的前缀。 */
-		const REJECT_POLICY_BUNDLE_NAME = "dsh-user-approval";
+		const REJECT_POLICY_BUNDLE_NAME = "dsh-approval-policy-bundle";
 		/** settings 命名空间 / profile patch 行 id / configForms entry id；三者共用。 */
 		const REJECT_POLICY_SETTINGS_NAMESPACE = "reject-policy";
 		/**
@@ -20,8 +20,8 @@ window.__ModuleLoader__.load({
 		*/
 		const REJECT_POLICY_ROW_CONFIG_KEY = `${REJECT_POLICY_BUNDLE_NAME}#${REJECT_POLICY_SETTINGS_NAMESPACE}`;
 		//#endregion
-		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/.agents/worktrees/merge-reject-policy/packages/dsh-user-approval-reject/src/client/RejectPolicyCard.module.css.mjs
-		const css$1 = "._8x-CUq_summary{color:var(--dsw-alias-label-tertiary);margin:0;font-size:13px;line-height:1.5}._8x-CUq_readOnly{color:var(--dsw-alias-label-tertiary);margin:12px 0 0;font-size:12px;line-height:1.5}._8x-CUq_field{flex-direction:column;gap:6px;padding:12px 0;display:flex}._8x-CUq_fieldHead{align-items:center;gap:12px;display:flex}._8x-CUq_label{min-width:0;color:var(--dsw-alias-label-primary);flex:1;font-size:13px;font-weight:500;line-height:1.5}._8x-CUq_hint{color:var(--dsw-alias-label-tertiary);margin:0;font-size:12px;line-height:1.5}._8x-CUq_dropdownTrigger{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);min-width:160px;max-width:220px;height:32px;color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;border-radius:8px;justify-content:space-between;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:1.5;display:inline-flex}._8x-CUq_dropdownTrigger:hover:not(:disabled){border-color:var(--dsw-alias-border-l3)}._8x-CUq_dropdownTrigger:disabled{cursor:default;opacity:.4}._8x-CUq_dropdownChevron{color:var(--dsw-alias-label-tertiary);flex:none}._8x-CUq_footer{border-top:1px solid var(--dsw-alias-border-l2);justify-content:flex-end;align-items:center;gap:8px;padding:12px 0 4px;display:flex}._8x-CUq_discard,._8x-CUq_save{appearance:none;font:inherit;cursor:pointer;border:1px solid #0000;border-radius:8px;padding:5px 14px;font-size:13px;line-height:1.5}._8x-CUq_discard{border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:0 0}._8x-CUq_discard:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-dimmed)}._8x-CUq_save{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-layer-3)}._8x-CUq_discard:disabled,._8x-CUq_save:disabled{opacity:.4;cursor:default}._8x-CUq_discard:focus-visible,._8x-CUq_save:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}";
+		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/packages/dsh-user-approval-reject/src/client/RejectPolicyCard.module.css.mjs
+		const css$1 = ".ZyNqPW_summary{color:var(--dsw-alias-label-tertiary);margin:0;font-size:13px;line-height:1.5}.ZyNqPW_readOnly{color:var(--dsw-alias-label-tertiary);margin:12px 0 0;font-size:12px;line-height:1.5}.ZyNqPW_field{flex-direction:column;gap:6px;padding:12px 0;display:flex}.ZyNqPW_fieldHead{align-items:center;gap:12px;display:flex}.ZyNqPW_label{min-width:0;color:var(--dsw-alias-label-primary);flex:1;font-size:13px;font-weight:500;line-height:1.5}.ZyNqPW_hint{color:var(--dsw-alias-label-tertiary);margin:0;font-size:12px;line-height:1.5}.ZyNqPW_dropdownTrigger{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);min-width:160px;max-width:220px;height:32px;color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;border-radius:8px;justify-content:space-between;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:1.5;display:inline-flex}.ZyNqPW_dropdownTrigger:hover:not(:disabled){border-color:var(--dsw-alias-border-l3)}.ZyNqPW_dropdownTrigger:disabled{cursor:default;opacity:.4}.ZyNqPW_dropdownChevron{color:var(--dsw-alias-label-tertiary);flex:none}.ZyNqPW_footer{border-top:1px solid var(--dsw-alias-border-l2);justify-content:flex-end;align-items:center;gap:8px;padding:12px 0 4px;display:flex}.ZyNqPW_discard,.ZyNqPW_save{appearance:none;font:inherit;cursor:pointer;border:1px solid #0000;border-radius:8px;padding:5px 14px;font-size:13px;line-height:1.5}.ZyNqPW_discard{border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:0 0}.ZyNqPW_discard:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-dimmed)}.ZyNqPW_save{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-layer-3)}.ZyNqPW_discard:disabled,.ZyNqPW_save:disabled{opacity:.4;cursor:default}.ZyNqPW_discard:focus-visible,.ZyNqPW_save:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}";
 		const tagId$1 = "dsh-user-approval-reject/RejectPolicyCard.module.css";
 		if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId$1) + "]") === null) {
 			const tag = document.createElement("style");
@@ -31,17 +31,17 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var RejectPolicyCard_module_css_default = {
-			"discard": "_8x-CUq_discard",
-			"dropdownChevron": "_8x-CUq_dropdownChevron",
-			"dropdownTrigger": "_8x-CUq_dropdownTrigger",
-			"field": "_8x-CUq_field",
-			"fieldHead": "_8x-CUq_fieldHead",
-			"footer": "_8x-CUq_footer",
-			"hint": "_8x-CUq_hint",
-			"label": "_8x-CUq_label",
-			"readOnly": "_8x-CUq_readOnly",
-			"save": "_8x-CUq_save",
-			"summary": "_8x-CUq_summary"
+			"discard": "ZyNqPW_discard",
+			"dropdownChevron": "ZyNqPW_dropdownChevron",
+			"dropdownTrigger": "ZyNqPW_dropdownTrigger",
+			"field": "ZyNqPW_field",
+			"fieldHead": "ZyNqPW_fieldHead",
+			"footer": "ZyNqPW_footer",
+			"hint": "ZyNqPW_hint",
+			"label": "ZyNqPW_label",
+			"readOnly": "ZyNqPW_readOnly",
+			"save": "ZyNqPW_save",
+			"summary": "ZyNqPW_summary"
 		};
 		//#endregion
 		//#region src/client/RejectPolicyCard.tsx
@@ -197,8 +197,8 @@ window.__ModuleLoader__.load({
 			});
 		}
 		//#endregion
-		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/.agents/worktrees/merge-reject-policy/packages/dsh-user-approval-reject/src/client/RejectPolicyDock.module.css.mjs
-		const css = ".LS8PIW_trigger{border-radius:var(--dsw-radius-sm);min-width:0;max-width:220px;height:28px;color:var(--dsw-alias-label-secondary);font:inherit;cursor:pointer;background:0 0;border:none;outline:none;align-items:center;gap:4px;padding:0 8px;font-size:13px;font-weight:500;line-height:20px;display:inline-flex}@media (hover:hover){.LS8PIW_trigger:hover:not([aria-disabled=true]){background:var(--dsw-alias-interactive-bg-hover)}}.LS8PIW_trigger:focus-visible{box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}.LS8PIW_trigger[aria-disabled=true]{opacity:.5;cursor:not-allowed}.LS8PIW_pending{opacity:.6}.LS8PIW_glyph{color:var(--dsw-alias-label-tertiary);flex:none;display:inline-flex}.LS8PIW_label{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.LS8PIW_mode{color:var(--dsw-alias-label-primary);flex:none}.LS8PIW_mode[data-mode=continue]{color:var(--dsw-alias-label-tertiary)}@container (width<=460px){.LS8PIW_trigger:has(.LS8PIW_glyph) .LS8PIW_label{display:none}}.LS8PIW_error{text-overflow:ellipsis;white-space:nowrap;max-width:140px;color:var(--dsw-alias-state-error-primary);flex:none;font-size:12px;line-height:20px;overflow:hidden}.LS8PIW_srOnly{clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}";
+		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/packages/dsh-user-approval-reject/src/client/RejectPolicyDock.module.css.mjs
+		const css = ".FEKHFW_trigger{border-radius:var(--dsw-radius-sm);min-width:0;max-width:220px;height:28px;color:var(--dsw-alias-label-secondary);font:inherit;cursor:pointer;background:0 0;border:none;outline:none;align-items:center;gap:4px;padding:0 8px;font-size:13px;font-weight:500;line-height:20px;display:inline-flex}@media (hover:hover){.FEKHFW_trigger:hover:not([aria-disabled=true]){background:var(--dsw-alias-interactive-bg-hover)}}.FEKHFW_trigger:focus-visible{box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}.FEKHFW_trigger[aria-disabled=true]{opacity:.5;cursor:not-allowed}.FEKHFW_pending{opacity:.6}.FEKHFW_glyph{color:var(--dsw-alias-label-tertiary);flex:none;display:inline-flex}.FEKHFW_label{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.FEKHFW_mode{color:var(--dsw-alias-label-primary);flex:none}.FEKHFW_mode[data-mode=continue]{color:var(--dsw-alias-label-tertiary)}@container (width<=460px){.FEKHFW_trigger:has(.FEKHFW_glyph) .FEKHFW_label{display:none}}.FEKHFW_error{text-overflow:ellipsis;white-space:nowrap;max-width:140px;color:var(--dsw-alias-state-error-primary);flex:none;font-size:12px;line-height:20px;overflow:hidden}.FEKHFW_srOnly{clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}";
 		const tagId = "dsh-user-approval-reject/RejectPolicyDock.module.css";
 		if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId) + "]") === null) {
 			const tag = document.createElement("style");
@@ -208,13 +208,13 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var RejectPolicyDock_module_css_default = {
-			"error": "LS8PIW_error",
-			"glyph": "LS8PIW_glyph",
-			"label": "LS8PIW_label",
-			"mode": "LS8PIW_mode",
-			"pending": "LS8PIW_pending",
-			"srOnly": "LS8PIW_srOnly",
-			"trigger": "LS8PIW_trigger"
+			"error": "FEKHFW_error",
+			"glyph": "FEKHFW_glyph",
+			"label": "FEKHFW_label",
+			"mode": "FEKHFW_mode",
+			"pending": "FEKHFW_pending",
+			"srOnly": "FEKHFW_srOnly",
+			"trigger": "FEKHFW_trigger"
 		};
 		//#endregion
 		//#region src/client/RejectPolicyDock.tsx

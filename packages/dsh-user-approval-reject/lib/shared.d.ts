@@ -20,7 +20,7 @@ export interface RejectPolicySettings {
     stopOnRejectTools: string[];
 }
 /** 外壳 bundle 包名；`plugins.row.config` key 的前缀。 */
-export declare const REJECT_POLICY_BUNDLE_NAME: "dsh-user-approval";
+export declare const REJECT_POLICY_BUNDLE_NAME: "dsh-approval-policy-bundle";
 /** 组件包名。 */
 export declare const REJECT_POLICY_PACKAGE_NAME: "dsh-user-approval-reject";
 /** settings 命名空间 / profile patch 行 id / configForms entry id；三者共用。 */
@@ -29,5 +29,5 @@ export declare const REJECT_POLICY_SETTINGS_NAMESPACE: "reject-policy";
  * `plugins.row.config` 注册 key：`<外壳包名>#<行 id>`（行 id 即 patch 声明的
  * `id: reject-policy`）。Plugins 页据此给该行渲染 Configure 控件。
  */
-export declare const REJECT_POLICY_ROW_CONFIG_KEY: "dsh-user-approval#reject-policy";
+export declare const REJECT_POLICY_ROW_CONFIG_KEY: "dsh-approval-policy-bundle#reject-policy";
 //# sourceMappingURL=shared.d.ts.map

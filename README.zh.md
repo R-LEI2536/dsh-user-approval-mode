@@ -1,13 +1,13 @@
-# dsh-user-approval
+# dsh-approval-policy-bundle
 
 **版本 0.20.0** | [English](./README.md)
 
-DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-user-approval`）包含两个组件：**审批模式**（`dsh-user-approval-mode`）控制工具执行前是否需要确认，**拒绝策略**（`dsh-user-approval-reject`）控制拒绝工具调用后模型看到的文案以及是否结束本轮。
+DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-approval-policy-bundle`）包含两个组件：**审批模式**（`dsh-user-approval-mode`）控制工具执行前是否需要确认，**拒绝策略**（`dsh-user-approval-reject`）控制拒绝工具调用后模型看到的文案以及是否结束本轮。
 
 ## 功能特性
 
 - **五种审批模式**：`request`、`auto-edit`、`smart`、`yolo`、`off`。
-- **一个 bundle 两个可独立开关的组件**：插件页详情在 `dsh-user-approval` bundle 下列出**审批模式**与**拒绝策略**，各自带图标、本地化标题/描述与开关状态。
+- **一个 bundle 两个可独立开关的组件**：插件页详情在 `dsh-approval-policy-bundle` bundle 下列出**审批模式**与**拒绝策略**，各自带图标、本地化标题/描述与开关状态。
 - **拒绝策略改写与结束本轮**：`onReject` 设置（默认 `'stop'`，可设 `'continue'`）决定被拒后是否结束本轮；`messages` / `defaultMessage` 改写拒绝文案，`stopOnRejectTools` 限定触发的工具。输入框保留「审批」与「拒绝策略」两个芯片，插件页为拒绝策略行提供配置卡。
 - **Web UI 选择器与命令**：用输入框下方的芯片或 `/approval-mode` 命令切换模式。
 - **设置页面**：无需重启 DSH 即可编辑工具族名单、沙箱策略、审批文案模板与 smart 分类器路由。
@@ -24,7 +24,7 @@ DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-user-approval`）
 
 | 包 | 目录 | 职责 |
 |----|------|------|
-| `dsh-user-approval` | 仓库根目录 | Bundle 外壳：bundle 标题/描述、图标、预览详情，以及插入两条组件行的 `cordis.patch.yml`。入口不导出任何逻辑，不注册宿主事件或客户端界面。 |
+| `dsh-approval-policy-bundle` | 仓库根目录 | Bundle 外壳：bundle 标题/描述、图标、预览详情，以及插入两条组件行的 `cordis.patch.yml`。入口不导出任何逻辑，不注册宿主事件或客户端界面。 |
 | `dsh-user-approval-mode` | `packages/dsh-user-approval-mode` | 审批模式宿主闸门、设置页、输入框「审批」芯片、会话模式存储、smart 分类器与自带 shell 风格 skill。 |
 | `dsh-user-approval-reject` | `packages/dsh-user-approval-reject` | 拒绝策略宿主 waterfall、输入框「拒绝策略」芯片与插件页行配置卡。 |
 
@@ -67,7 +67,7 @@ pnpm install && pnpm build
 dsh plugin --profile web add /path/to/dsh-user-approval
 ```
 
-仓库根就是 `dsh-user-approval` bundle 外壳，两个组件位于 `packages/` 工作区。克隆后以及每次改动任一包的 `src/` 后都要跑 `pnpm build`，否则 Web UI 会继续提供上一版产物。测试与类型检查覆盖三个包：
+仓库根就是 `dsh-approval-policy-bundle` shell，两个组件位于 `packages/` 工作区。克隆后以及每次改动任一包的 `src/` 后都要跑 `pnpm build`，否则 Web UI 会继续提供上一版产物。测试与类型检查覆盖三个包：
 
 ```bash
 pnpm test        # 审批模式测试 + 拒绝策略测试与漂移校验
@@ -98,7 +98,7 @@ pnpm build       # 两个组件 + 外壳
 
 打开 **设置 → 审批模式**。页面提供工具族名单、`readOnlyGitCommands`、`readOnlyCommands` 与 `runCodePureExpressions` 三个开关、每个非 `off` 模式的 `sandboxDefaults`、审批文案模板，以及 smart 分类器的 provider / model / effort 选择器。可编辑字段都是 **live** 的——下一次工具调用即生效，无需重启；**重置** 会清除用户覆盖。
 
-拒绝策略组件在 **插件** 页的 **拒绝策略** 行配置（该行的「配置」打开配置卡），也可在输入框下方的 **拒绝策略** 芯片上即时切换。它的设置命名空间是 `reject-policy`，插件页行配置 key 是 `dsh-user-approval#reject-policy`。
+拒绝策略组件在 **插件** 页的 **拒绝策略** 行配置（该行的「配置」打开配置卡），也可在输入框下方的 **拒绝策略** 芯片上即时切换。它的设置命名空间是 `reject-policy`，插件页行配置 key 是 `dsh-approval-policy-bundle#reject-policy`。
 
 值按三层解析：
 
@@ -262,7 +262,7 @@ import { REJECT_POLICY_SETTINGS_NAMESPACE } from 'dsh-user-approval-reject'
 await ctx.settings.update(REJECT_POLICY_SETTINGS_NAMESPACE, { onReject: 'continue' })
 ```
 
-组件的设置命名空间/行 id 为 `reject-policy`，配置卡 slot key 为 `dsh-user-approval#reject-policy`。
+组件的设置命名空间/行 id 为 `reject-policy`，配置卡 slot key 为 `dsh-approval-policy-bundle#reject-policy`。
 
 ## 已知限制
 

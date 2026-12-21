@@ -10,11 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Three-package workspace layout.** The repository is now the
-  `dsh-user-approval` bundle shell plus two component packages:
+  `dsh-approval-policy-bundle` shell plus two component packages:
   `packages/dsh-user-approval-mode` (the existing approval-mode host, UI,
   settings page, storage, smart classifier, and bundled skill) and
   `packages/dsh-user-approval-reject` (migrated reject policy host, composer
-  chip, and Plugins row config card). The root `dsh-user-approval` entry is
+  chip, and Plugins row config card). The root `dsh-approval-policy-bundle` entry is
   empty and registers no host event or client surface; its `cordis.patch.yml`
   inserts the `dsh-user-approval-mode` and `reject-policy` rows.
 - **Reject policy component.** Migrates the old `dsh-reject-policy` client and
@@ -22,7 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`'stop' | 'continue'`, default `'stop'`); `stopOnRejectTools`, `messages`,
   and `defaultMessage` are retained. Composer chip, labels, and styles keep
   the Approval / Reject policy pair. The Plugins row config key is now
-  `dsh-user-approval#reject-policy`.
+  `dsh-approval-policy-bundle#reject-policy`. The root package was renamed
+  from `dsh-user-approval` to make it easy to distinguish from the official
+  `@deepseek-ai/dsh-user-approval` core package.
 - **Bundle assets.** Shell locale files carry `meta.title`,
   `meta.description`, and `meta.detail`; `docs/DETAIL.md` embeds
   `docs/preview.svg`. Each component package ships its own `icon.svg` and

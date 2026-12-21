@@ -1,7 +1,7 @@
 {
   "name": "dsh-user-approval-reject",
   "version": "0.20.0",
-  "description": "Reject policy component for the dsh-user-approval bundle",
+  "description": "Reject policy component for the dsh-approval-policy-bundle",
   "icon": "./icon.svg",
   "type": "module",
   "main": "lib/index.js",

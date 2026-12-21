@@ -1,21 +1,21 @@
-# dsh-user-approval
+# dsh-approval-policy-bundle
 
-User approval bundle for DeepSeek Harness. The root shell (`dsh-user-approval`) registers no host event or client surface; its `cordis.patch.yml` inserts two independently switchable component rows: **Approval modes** (`dsh-user-approval-mode`) and **Reject policy** (`dsh-user-approval-reject`). The approval-mode component sits at `tools/pre-execute` and returns `{ kind: 'ask' }` when the active mode and the tool's family together demand approval; the reject-policy component listens to rejections at `tools/post-execute` and decides whether to rewrite the denial text and stop the next `agent/pre-step`.
+User approval bundle for DeepSeek Harness. The root shell (`dsh-approval-policy-bundle`) registers no host event or client surface; its `cordis.patch.yml` inserts two independently switchable component rows: **Approval modes** (`dsh-user-approval-mode`) and **Reject policy** (`dsh-user-approval-reject`). The approval-mode component sits at `tools/pre-execute` and returns `{ kind: 'ask' }` when the active mode and the tool's family together demand approval; the reject-policy component listens to rejections at `tools/post-execute` and decides whether to rewrite the denial text and stop the next `agent/pre-step`.
 
 ## Packages
 
-**Bundle shell (`dsh-user-approval`)**:
+**Bundle shell (`dsh-approval-policy-bundle`)**:
 Repository root. `src/index.ts` is an empty entry (`export {}`). Owns the bundle identity: `dsh.bundle.patch` (`./cordis.patch.yml`), localized bundle title/description with `meta.detail: "docs/DETAIL.md"`, `icon.svg`, `docs/DETAIL.md`, `docs/preview.svg`, and workspace dependencies `dsh-user-approval-mode` + `dsh-user-approval-reject`. Its `files` whitelist carries `lib/`, `cordis.patch.yml`, `locale/*.json`, `icon.svg`, and `docs`. The patch inserts row id `dsh-user-approval-mode` (name `dsh-user-approval-mode`) and row id `reject-policy` (name `dsh-user-approval-reject`).
-_Avoid_: calling the shell "approval-mode plugin"; the bundle name is `dsh-user-approval`.
+_Avoid_: calling the shell "approval-mode plugin", and never name it `dsh-user-approval` (that basename collides with the official `@deepseek-ai/dsh-user-approval` package).
 
 **Approval modes component (`dsh-user-approval-mode`)**:
 Workspace package at `packages/dsh-user-approval-mode`. Carries the approval-mode host gate, settings UI, composer **Approval** chip (slot id `approval-mode`), command `/approval-mode`, session mode storage, smart classifier, and the bundled `dsh-approval-shell-style` skill. It no longer owns the bundle patch or bundle meta.
 
 **Reject policy component (`dsh-user-approval-reject`)**:
-Workspace package at `packages/dsh-user-approval-reject`. Host half listens at `tools/post-execute` for structured rejection and at `agent/pre-step` to stop the turn. Client half registers the Plugins-page row configuration card (`plugins.row.config`, key `dsh-user-approval#reject-policy`) and the composer **Reject policy** chip (`conversation.input.left`, id `reject-policy`, order 20, after the approval chip). Retains the English/Chinese labels 「拒绝策略」/ "Reject policy" and the existing chip style.
+Workspace package at `packages/dsh-user-approval-reject`. Host half listens at `tools/post-execute` for structured rejection and at `agent/pre-step` to stop the turn. Client half registers the Plugins-page row configuration card (`plugins.row.config`, key `dsh-approval-policy-bundle#reject-policy`) and the composer **Reject policy** chip (`conversation.input.left`, id `reject-policy`, order 20, after the approval chip). Retains the English/Chinese labels 「拒绝策略」/ "Reject policy" and the existing chip style.
 
 **Reject policy settings namespace `reject-policy`**:
-Namespace shared by the reject component's composer chip, Plugins config card, host Config, and profile patch row id `reject-policy`. The Plugins row config key is `dsh-user-approval#reject-policy` (`<shell package>#<row id>`). Runtime edits are profile-wide and write the profile `cordis.patch.yml`; invalid writes are refused by the component's Config schema.
+Namespace shared by the reject component's composer chip, Plugins config card, host Config, and profile patch row id `reject-policy`. The Plugins row config key is `dsh-approval-policy-bundle#reject-policy` (`<shell package>#<row id>`). Runtime edits are profile-wide and write the profile `cordis.patch.yml`; invalid writes are refused by the component's Config schema.
 
 **On reject** (`onReject`):
 The profile-wide reject behavior setting, type `'stop' | 'continue'`, default `'stop'`. `'stop'` rewrites any configured denial text and blocks the next agent step with `{ kind: 'reject' }`; `'continue'` only rewrites the denial text and lets the model continue. The composer chip toggles `stop` ↔ `continue` in place; the Plugins card carries the same field and Save / Discard. The volatile Config fields are `onReject`, `stopOnRejectTools`, and `messages`; `defaultMessage` remains plain config. `stopOnRejectTools` empty means every tool; `messages` keys override per tool and `defaultMessage` supports `{tool}` / `{name}` substitution.

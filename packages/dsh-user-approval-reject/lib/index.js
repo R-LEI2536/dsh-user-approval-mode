@@ -1,5 +1,5 @@
 /**
- * dsh-user-approval-reject — reject policy component of the dsh-user-approval bundle.
+ * dsh-user-approval-reject — reject policy component of the dsh-approval-policy-bundle.
  *
  * 在插件 Config 的 volatile `onReject` 字段下，覆盖官方 serviceAsk 的 reject
  * 文本与 turn 收尾：

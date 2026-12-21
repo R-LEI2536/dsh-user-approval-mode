@@ -1,7 +1,7 @@
 {
   "name": "dsh-user-approval-mode",
   "version": "0.20.0",
-  "description": "Approval mode component for the dsh-user-approval bundle",
+  "description": "Approval mode component for the dsh-approval-policy-bundle",
   "icon": "./icon.svg",
   "type": "module",
   "main": "lib/index.js",

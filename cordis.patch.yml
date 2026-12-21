@@ -1,4 +1,4 @@
-# dsh-user-approval bundle: approval modes + reject policy components
+# dsh-approval-policy-bundle: approval modes + reject policy components
 - insert:
     - id: dsh-user-approval-mode
       name: dsh-user-approval-mode

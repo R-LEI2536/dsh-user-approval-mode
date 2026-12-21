@@ -24,7 +24,7 @@ export interface RejectPolicySettings {
 }
 
 /** 外壳 bundle 包名；`plugins.row.config` key 的前缀。 */
-export const REJECT_POLICY_BUNDLE_NAME = 'dsh-user-approval' as const
+export const REJECT_POLICY_BUNDLE_NAME = 'dsh-approval-policy-bundle' as const
 
 /** 组件包名。 */
 export const REJECT_POLICY_PACKAGE_NAME = 'dsh-user-approval-reject' as const
