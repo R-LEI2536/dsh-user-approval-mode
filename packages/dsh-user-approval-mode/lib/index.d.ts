@@ -63,7 +63,8 @@ export declare const DEFAULT_ASK_REASON = "[{family}] Tool: {tool} | Mode: {mode
 /**
  * 默认审批文案的 zh 展示版。经宿主 `displayReason` 通道按 UI 语言选用
  * （0.2.1-rc.2 起支持，即本插件 peerDependencies 下限），会话日志仍记英文
- * `reason`。自定义 `askReason` 不走此通道，单语原样展示。
+ * `reason`。自定义 `askReason` 平时单语原样展示；smart 危险清单命中时也生成
+ * 双语展示版，让危险前缀跟随界面语言。
  */
 export declare const DEFAULT_ASK_REASON_ZH = "[{family}] \u5DE5\u5177: {tool} | \u6A21\u5F0F: {mode}";
 /**

@@ -208,7 +208,9 @@ config:
   askReason: 'Tool {tool} needs approval (mode {mode}, family {family})'
 ```
 
-A custom template is displayed verbatim (single language). Placeholders: `{tool}`, `{mode}`, `{family}` (`edit` | `shell` | `readonly` | `other`). Inline markup and newlines are not supported by the upstream approval dialog, so keep the template on one line.
+A custom template is displayed verbatim (single language). Placeholders: `{tool}`, `{mode}`, `{family}` (`edit` | `shell` | `readonly` | `other`). Inline markup and newlines are not supported by the upstream approval dialog, so keep the template on one line. On a dangerous-command prompt the template body is kept, but the dialog also gets the localized warning prefix described below and hides the matched pattern.
+
+In `smart` mode, a shell call caught by the danger list — including a top-level `run_code` program — starts the approval dialog title with `⚠ Dangerous command — ` (English) or `⚠ 危险命令 — ` (Chinese), followed by the normal title. The dialog hides the matched `[smart: pattern=…]` regex; the session log keeps it. LLM asks, fail-safe outcomes, sandbox escalation, and all other asks keep their existing copy.
 
 PTC calls get an automatic suffix: a top-level `run_code` ask appends a `[code: …]` summary, and a sub-call appends `[args: …]` (command or path). Both are one line, capped at 200 characters, and apply to both language variants.
 

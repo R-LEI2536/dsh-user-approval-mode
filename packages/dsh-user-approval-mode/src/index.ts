@@ -114,9 +114,17 @@ export const DEFAULT_ASK_REASON = '[{family}] Tool: {tool} | Mode: {mode}'
 /**
  * 默认审批文案的 zh 展示版。经宿主 `displayReason` 通道按 UI 语言选用
  * （0.2.1-rc.2 起支持，即本插件 peerDependencies 下限），会话日志仍记英文
- * `reason`。自定义 `askReason` 不走此通道，单语原样展示。
+ * `reason`。自定义 `askReason` 平时单语原样展示；smart 危险清单命中时也生成
+ * 双语展示版，让危险前缀跟随界面语言。
  */
 export const DEFAULT_ASK_REASON_ZH = '[{family}] 工具: {tool} | 模式: {mode}'
+
+/**
+ * smart 模式命中危险清单时，弹窗标题最前面的双语前缀。展示版不包含命中的
+ * 正则原文；具体 `pattern=…` 只留在会话日志的 `reason` 里。
+ */
+const DANGER_PREFIX_EN = '⚠ Dangerous command — '
+const DANGER_PREFIX_ZH = '⚠ 危险命令 — '
 
 /**
  * 填充审批文案模板的 `{tool}` / `{mode}` / `{family}` 占位符。
@@ -259,7 +267,7 @@ export const Config: Schema<Config, VolatileConfig> = Schema.object({
     .volatile(),
   askReason: Schema.string()
     .default(DEFAULT_ASK_REASON)
-    .description('Template shown in the approval dialog. Placeholders: {tool} (tool name), {mode} (current approval mode), {family} (edit | shell | readonly | other). The default ships bilingual: a zh UI shows the zh variant through the host displayReason channel while the session log keeps the English reason; a custom template always displays verbatim (single language). For a PTC program\'s inner tool calls the plugin appends a short argument summary, because the host dialog cannot show those arguments.')
+    .description('Template shown in the approval dialog. Placeholders: {tool} (tool name), {mode} (current approval mode), {family} (edit | shell | readonly | other). The default ships bilingual: a zh UI shows the zh variant through the host displayReason channel while the session log keeps the English reason; a custom template displays verbatim (single language), except a smart-mode danger-list hit, whose dialog adds a localized danger prefix and drops the matched pattern. For a PTC program\'s inner tool calls the plugin appends a short argument summary, because the host dialog cannot show those arguments.')
     .volatile(),
   smartProvider: Schema.union([Schema.string().min(1), Schema.const(null)]).default(null)
     .description('LLM provider route for the smart-mode shell classifier. Null inherits the host default-model selection.')
@@ -504,29 +512,45 @@ export function apply(ctx: Context, config: VolatileConfig): void {
 
   // 组装 ask 决定。默认模板双语：en 版进日志与英文 UI，zh 版只作弹窗展示
   // （宿主 displayReason 通道，0.2.1-rc.2 起支持；更旧宿主忽略该字段、退回英文
-  // reason）。自定义模板单语原样展示。`[smart: …]` / `[args: …]` / `[code: …]`
-  // 后缀对两个语言版本同样生效——展示版与日志版必须携带同一份决策信息。
+  // reason）。自定义模板平时单语原样展示；smart 危险清单命中时也生成中英展示版，
+  // 让危险前缀跟随界面语言，并去掉 `[smart: pattern=…]` 正则原文（日志 reason
+  // 仍保留）。`[args: …]` / `[code: …]` 后缀对两个语言版本同样生效。
   const askDecision = (
     exec: PtcPreviewExecution,
     mode: ApprovalMode,
     family: ToolFamily,
     smartDetail?: string,
     programPreview?: string,
+    danger = false,
   ): { kind: 'ask'; reason: string; displayReason?: { en: string; zh: string } } => {
-    const suffix =
-      (smartDetail === undefined ? '' : ` [smart: ${smartDetail}]`)
-      + (programPreview === undefined ? '' : ` [code: ${programPreview}]`)
+    const smartSuffix = smartDetail === undefined ? '' : ` [smart: ${smartDetail}]`
+    const programSuffix = programPreview === undefined ? '' : ` [code: ${programPreview}]`
+    const suffix = smartSuffix + programSuffix
+    const displaySuffix = (danger ? '' : smartSuffix) + programSuffix
+    const prefixEn = danger ? DANGER_PREFIX_EN : ''
+    const prefixZh = danger ? DANGER_PREFIX_ZH : ''
     const custom = cfgThunk().askReason
     if (custom !== undefined && custom !== DEFAULT_ASK_REASON) {
-      return { kind: 'ask', reason: withPtcArgumentPreview(fillAskTemplate(custom, exec.name, mode, family) + suffix, exec) }
+      const title = fillAskTemplate(custom, exec.name, mode, family)
+      const reason = withPtcArgumentPreview(title + suffix, exec)
+      if (!danger) return { kind: 'ask', reason }
+      return {
+        kind: 'ask',
+        reason,
+        displayReason: {
+          en: withPtcArgumentPreview(prefixEn + title + displaySuffix, exec),
+          zh: withPtcArgumentPreview(prefixZh + title + displaySuffix, exec),
+        },
+      }
     }
-    const reason = withPtcArgumentPreview(fillAskTemplate(DEFAULT_ASK_REASON, exec.name, mode, family) + suffix, exec)
+    const enTitle = fillAskTemplate(DEFAULT_ASK_REASON, exec.name, mode, family)
+    const reason = withPtcArgumentPreview(enTitle + suffix, exec)
     return {
       kind: 'ask',
       reason,
       displayReason: {
-        en: reason,
-        zh: withPtcArgumentPreview(fillAskTemplate(DEFAULT_ASK_REASON_ZH, exec.name, mode, family) + suffix, exec),
+        en: withPtcArgumentPreview(prefixEn + enTitle + displaySuffix, exec),
+        zh: withPtcArgumentPreview(prefixZh + fillAskTemplate(DEFAULT_ASK_REASON_ZH, exec.name, mode, family) + displaySuffix, exec),
       },
     }
   }
@@ -699,7 +723,7 @@ export function apply(ctx: Context, config: VolatileConfig): void {
           return { kind: 'allow' }
         }
         logSmartDecision('ask', `detail=${verdict.detail}${modelSuffix(verdict.selection)}`)
-        return askDecision(exec, mode, familyOf(exec.name), verdict.detail, preview)
+        return askDecision(exec, mode, familyOf(exec.name), verdict.detail, preview, verdict.danger === true)
       }
       if (mode === 'request' || mode === 'auto-edit') {
         // 语法闸门：严格语法（纯 tools.* 程序）放行交给子调用闸门；宽语法
@@ -788,7 +812,7 @@ export function apply(ctx: Context, config: VolatileConfig): void {
         return { kind: 'allow' }
       }
       logSmartDecision('ask', `detail=${verdict.detail}${modelSuffix(verdict.selection)}`)
-      return askDecision(exec, mode, family, verdict.detail)
+      return askDecision(exec, mode, family, verdict.detail, undefined, verdict.danger === true)
     }
 
     if (gitLabel !== undefined) {

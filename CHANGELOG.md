@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Dangerous-command warning in smart approval prompts.** In `smart` mode,
+  a shell call caught by the danger list — including a top-level `run_code`
+  program — now starts the approval dialog title with `⚠ Dangerous command — `
+  (English) or `⚠ 危险命令 — ` (Chinese), followed by the normal title. The
+  displayed copy hides the matched `[smart: pattern=…]` regex while the
+  session log keeps it. A custom `askReason` template keeps its body and, on a
+  danger hit, also generates `displayReason` so the prefix follows the UI
+  language. Smart evaluator danger asks carry `danger: true`; LLM asks,
+  fail-safe outcomes, sandbox escalation, and other asks are unchanged.
+- Tests cover the danger marker, bilingual prefixes, hidden pattern, custom
+  template prefix, and unchanged non-danger asks.
+
+### Changed
+
+- `CONTEXT.md`, both READMEs, the settings hint, and rebuilt `lib/` describe
+  and ship the dangerous-command warning.
+
+### Verified
+
+- `pnpm typecheck`, `pnpm test`, and `pnpm build` pass in the feature worktree.
+
 ## [0.20.0] - 2026-12-21
 
 ### Added

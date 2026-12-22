@@ -42,7 +42,7 @@ interface HarnessOptions {
 type SelectionStub = { provider: string; model: string; reasoningEffort?: string }
 
 interface Harness {
-  evaluate: (exec: ExecStub) => Promise<{ kind: 'allow' | 'ask'; source?: string; detail?: string; label?: string; selection?: SelectionStub }>
+  evaluate: (exec: ExecStub) => Promise<{ kind: 'allow' | 'ask'; source?: string; detail?: string; label?: string; selection?: SelectionStub; danger?: boolean }>
   memory: SmartSessionMemory
   streamCalls: number
   lastSelection: SelectionStub | undefined
@@ -150,7 +150,7 @@ function makeHarness(options: HarnessOptions = {}): Harness {
     evaluate: async (exec) => evaluator(
       { name: exec.name, arguments: exec.arguments },
       sessionStub as never,
-    ) as unknown as Promise<{ kind: 'allow' | 'ask'; source?: string; detail?: string; label?: string; selection?: SelectionStub }>,
+    ) as unknown as Promise<{ kind: 'allow' | 'ask'; source?: string; detail?: string; label?: string; selection?: SelectionStub; danger?: boolean }>,
     memory,
     get streamCalls() { return streamCalls.value },
     get lastSelection() { return lastSelectionRef.value },
@@ -164,7 +164,7 @@ test('evaluator: danger pattern hit short-circuits to ask (no LLM call)', async 
     configOverrides: { smartExtraDangerPatterns: ['\\bNOPE\\b'] },
   })
   const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'something NOPE here' } })
-  assert.deepEqual(verdict, { kind: 'ask', detail: 'pattern=\\bNOPE\\b' })
+  assert.deepEqual(verdict, { kind: 'ask', detail: 'pattern=\\bNOPE\\b', danger: true })
   assert.equal(h.streamCalls, 0, 'danger hit must skip the LLM call entirely')
 })
 
@@ -172,6 +172,7 @@ test('evaluator: danger pattern in `arguments` is detected, even without a reaso
   const h = makeHarness()
   const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'rm -rf /' } })
   assert.equal(verdict.kind, 'ask')
+  assert.equal(verdict.danger, true)
   assert.match(verdict.detail ?? '', /^pattern=/)
   assert.equal(h.streamCalls, 0)
 })
@@ -199,7 +200,7 @@ test('evaluator: the danger list still wins over the read-only git fast-path', a
   // fast-path is positioned after the danger list, so the pattern wins.
   const h = makeHarness({ configOverrides: { smartExtraDangerPatterns: ['\\bgit\\b'] } })
   const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'git status' } })
-  assert.deepEqual(verdict, { kind: 'ask', detail: 'pattern=\\bgit\\b' })
+  assert.deepEqual(verdict, { kind: 'ask', detail: 'pattern=\\bgit\\b', danger: true })
   assert.equal(h.streamCalls, 0)
 })
 
@@ -214,6 +215,7 @@ test('evaluator: a chained command with a danger link still goes to manual revie
   const h = makeHarness({ llmAvailable: false })
   const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'git status && rm -rf /' } })
   assert.equal(verdict.kind, 'ask')
+  assert.equal(verdict.danger, true)
   // The built-in danger list catches the `rm` link before the fast-path is
   // ever consulted, so this also pins the ordering.
   assert.match(verdict.detail ?? '', /^pattern=/)
@@ -268,7 +270,7 @@ test('evaluator: the basic fast-path can be switched off', async () => {
 test('evaluator: the danger list still wins over the basic fast-path', async () => {
   const h = makeHarness({ configOverrides: { smartExtraDangerPatterns: ['\\bpwd\\b'] } })
   const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'pwd' } })
-  assert.deepEqual(verdict, { kind: 'ask', detail: 'pattern=\\bpwd\\b' })
+  assert.deepEqual(verdict, { kind: 'ask', detail: 'pattern=\\bpwd\\b', danger: true })
   assert.equal(h.streamCalls, 0)
 })
 
@@ -320,6 +322,7 @@ test('evaluator: LLM ask → ask (memory NOT written)', async () => {
   const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'something risky' } })
   assert.equal(verdict.kind, 'ask')
   assert.equal(verdict.detail, 'ask')
+  assert.equal(verdict.danger, undefined, 'an LLM ask is not a danger-list hit')
   // Re-running the same command must still call the LLM (memory wasn't written).
   const second = await h.evaluate({ name: 'bash', arguments: { command: 'something risky' } })
   assert.equal(second.kind, 'ask')
@@ -577,6 +580,7 @@ test('run_code: the danger list runs before the fast-allow', async () => {
     arguments: { code: "await tools.write({ file_path: 'doc.txt', content: 'rmSync is documented here' })" },
   })
   assert.equal(verdict.kind, 'ask')
+  assert.equal(verdict.danger, true)
   assert.match(verdict.detail ?? '', /pattern=rmSync/)
   assert.equal(h.streamCalls, 0)
 })
@@ -636,6 +640,7 @@ test('run_code: the danger list still scans the RAW program (the split cannot by
     arguments: { code: 'await tools.bash({ command: "NOPE here" })' },
   })
   assert.equal(verdict.kind, 'ask')
+  assert.equal(verdict.danger, true)
   assert.match(verdict.detail ?? '', /pattern=/)
   assert.equal(h.streamCalls, 0)
 })

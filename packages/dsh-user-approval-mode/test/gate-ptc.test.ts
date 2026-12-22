@@ -20,7 +20,9 @@
  * - a PTC sub-call's ask reason carries an argument summary because the host
  *   approval dialog cannot show a nested call's arguments;
  * - the default ask copy ships bilingual: en is the logged reason, zh rides
- *   the host displayReason channel for zh UIs; a custom template stays verbatim;
+ *   the host displayReason channel for zh UIs; a custom template stays verbatim
+ *   except on a smart danger-list hit, whose dialog adds a localized warning
+ *   prefix and drops the matched pattern;
  * - removing `run_code` from `autoAllowTools` restores the per-program prompt.
  *
  * The harness mirrors `test/gate-read-only-git.test.ts`: the REAL gate is
@@ -59,7 +61,11 @@ interface Gate {
 
 let gateCounter = 0
 
-function makeGate(mode: ApprovalMode, configOverrides: ApprovalConfig = {}): Gate {
+function makeGate(
+  mode: ApprovalMode,
+  configOverrides: ApprovalConfig = {},
+  services: Record<string, unknown> = {},
+): Gate {
   // A distinct session object per gate keeps the plugin's WeakMap-backed mode
   // storage from leaking between tests.
   gateCounter += 1
@@ -70,7 +76,7 @@ function makeGate(mode: ApprovalMode, configOverrides: ApprovalConfig = {}): Gat
   const logs: string[] = []
   const ctx = {
     inject: () => { /* no settings / commands service in this fake host */ },
-    get: () => undefined,
+    get: (name: string) => services[name],
     effect: () => { /* no teardown needed */ },
     on: (name: string, fn: PreExecute) => { if (name === 'tools/pre-execute') handler = fn },
     logger: { info: (line: string) => { logs.push(line) } },
@@ -272,8 +278,16 @@ test('ptc: smart routes the program through the five-step pipeline with the code
   const dangerGate = makeGate('smart', { smartExtraDangerPatterns: ['rmSync'] })
   const dangerous = await dangerGate.decide(runCode("rmSync('./dist', { recursive: true })"))
   assert.equal(dangerous.kind, 'ask')
-  assert.match(dangerous.reason ?? '', /\[smart: pattern=rmSync\]/)
-  assert.match(dangerous.reason ?? '', /\[code: rmSync\('\.\/dist', \{ recursive: true \}\)\]/)
+  assert.equal(
+    dangerous.reason,
+    "[other] Tool: run_code | Mode: smart [smart: pattern=rmSync] [code: rmSync('./dist', { recursive: true })]",
+  )
+  assert.deepEqual(dangerous.displayReason, {
+    en: "⚠ Dangerous command — [other] Tool: run_code | Mode: smart [code: rmSync('./dist', { recursive: true })]",
+    zh: "⚠ 危险命令 — [other] 工具: run_code | 模式: smart [code: rmSync('./dist', { recursive: true })]",
+  })
+  assert.ok(!(dangerous.displayReason?.en ?? '').includes('pattern='))
+  assert.ok(!(dangerous.displayReason?.zh ?? '').includes('pattern='))
 
   // 2. A benign program reaches the missing LLM seam and falls back to manual review.
   const gate = makeGate('smart')
@@ -324,8 +338,13 @@ test('ptc: smart classifies a bash sub-call after the danger list, with no LLM s
   // The built-in danger list hits before any LLM call, so this needs no seam.
   const dangerous = await gate.decide(subCall('bash', { command: 'rm -rf /' }))
   assert.equal(dangerous.kind, 'ask')
-  assert.match(dangerous.reason ?? '', /\[smart: pattern=/)
-  assert.match(dangerous.reason ?? '', /\[args: rm -rf \/\]/)
+  assert.match(dangerous.reason ?? '', /^\[shell\] Tool: bash \| Mode: smart \[smart: pattern=.+\] \[args: rm -rf \/\]$/)
+  assert.deepEqual(dangerous.displayReason, {
+    en: '⚠ Dangerous command — [shell] Tool: bash | Mode: smart [args: rm -rf /]',
+    zh: '⚠ 危险命令 — [shell] 工具: bash | 模式: smart [args: rm -rf /]',
+  })
+  assert.ok(!(dangerous.displayReason?.en ?? '').includes('pattern='))
+  assert.ok(!(dangerous.displayReason?.zh ?? '').includes('pattern='))
 
   // A benign command reaches the missing LLM seam and falls back to manual review.
   const benign = await gate.decide(subCall('bash', { command: 'pnpm build' }, 2))
@@ -391,4 +410,75 @@ test('ptc: a custom askReason displays verbatim and stays single-language', asyn
   assert.equal(decision.kind, 'ask')
   assert.equal(decision.reason, 'custom copy for write in request mode [args: src/a.ts]')
   assert.equal(decision.displayReason, undefined, 'a custom template never rides the displayReason channel')
+})
+
+test('ptc: a custom template keeps its body and gets a localized danger prefix on a danger hit', async () => {
+  const gate = makeGate('smart', { askReason: 'custom copy for {tool} in {mode} mode' })
+  const decision = await gate.decide(subCall('bash', { command: 'rm -rf /' }))
+  assert.equal(decision.kind, 'ask')
+  assert.match(
+    decision.reason ?? '',
+    /^custom copy for bash in smart mode \[smart: pattern=.+\] \[args: rm -rf \/\]$/,
+  )
+  assert.deepEqual(decision.displayReason, {
+    en: '⚠ Dangerous command — custom copy for bash in smart mode [args: rm -rf /]',
+    zh: '⚠ 危险命令 — custom copy for bash in smart mode [args: rm -rf /]',
+  })
+  assert.ok(!(decision.displayReason?.en ?? '').includes('[smart:'))
+  assert.ok(!(decision.displayReason?.zh ?? '').includes('[smart:'))
+})
+
+test('ptc: non-danger asks keep their copy without a danger prefix', async () => {
+  // Fail-safe without an LLM seam: the smart detail stays visible.
+  const failSafe = makeGate('smart')
+  const unavailable = await failSafe.decide(subCall('bash', { command: 'pnpm build' }))
+  assert.equal(unavailable.kind, 'ask')
+  assert.equal(unavailable.reason, '[shell] Tool: bash | Mode: smart [smart: llm-unavailable] [args: pnpm build]')
+  assert.deepEqual(unavailable.displayReason, {
+    en: '[shell] Tool: bash | Mode: smart [smart: llm-unavailable] [args: pnpm build]',
+    zh: '[shell] 工具: bash | 模式: smart [smart: llm-unavailable] [args: pnpm build]',
+  })
+  assert.ok(!(unavailable.displayReason?.en ?? '').includes('⚠'))
+  assert.ok(!(unavailable.displayReason?.zh ?? '').includes('⚠'))
+
+  // Sandbox escalation is decided before the danger list and keeps its own copy.
+  const escalation = makeGate('smart')
+  const escalated = await escalation.decide(subCall('bash', {
+    command: 'rm -rf /',
+    sandbox_permissions: 'danger-full-access',
+    justification: 'need to delete root',
+  }))
+  assert.equal(escalated.kind, 'ask')
+  assert.equal(
+    escalated.reason,
+    'sandbox escalation workspace-write → danger-full-access needs user confirmation (need to delete root) [args: rm -rf /]',
+  )
+  assert.deepEqual(escalated.displayReason, {
+    en: 'sandbox escalation workspace-write → danger-full-access needs user confirmation (need to delete root) [args: rm -rf /]',
+    zh: 'sandbox 升级 workspace-write → danger-full-access，需用户确认（need to delete root） [args: rm -rf /]',
+  })
+  assert.ok(!(escalated.displayReason?.en ?? '').includes('⚠'))
+  assert.ok(!(escalated.displayReason?.zh ?? '').includes('⚠'))
+
+  // An LLM ask verdict keeps the normal smart suffix and no prefix.
+  const llmAsk = makeGate('smart', { smartProvider: 'mock-provider', smartModel: 'mock-model' }, {
+    llm: {
+      stream() {
+        return (async function* () {
+          yield { type: 'block-start', index: 0, blockType: 'text' }
+          yield { type: 'text-delta', index: 0, text: '{"verdict":"ask"}' }
+          yield { type: 'block-end', index: 0, block: { type: 'text', text: '{"verdict":"ask"}' } }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        })()
+      },
+    },
+  })
+  const llmDecision = await llmAsk.decide(subCall('bash', { command: 'pnpm test' }))
+  assert.equal(llmDecision.kind, 'ask')
+  assert.equal(llmDecision.reason, '[shell] Tool: bash | Mode: smart [smart: ask] [args: pnpm test]')
+  assert.deepEqual(llmDecision.displayReason, {
+    en: '[shell] Tool: bash | Mode: smart [smart: ask] [args: pnpm test]',
+    zh: '[shell] 工具: bash | 模式: smart [smart: ask] [args: pnpm test]',
+  })
+  assert.ok(!(llmDecision.displayReason?.en ?? '').includes('⚠'))
 })

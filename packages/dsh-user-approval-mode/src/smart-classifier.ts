@@ -122,13 +122,16 @@ export interface SmartModelSelection {
  *  `{ kind: 'allow' }`; `ask` means it should fall through to the existing
  *  approval chain via `{ kind: 'ask' }`. `selection` is set only on the
  *  LLM-classifier paths; short-circuit outcomes (danger hit, read-only git
- *  fast-path, session memory, no-default-model, …) leave it undefined. */
+ *  fast-path, session memory, no-default-model, …) leave it undefined.
+ *  `danger` is set only when the smart danger list matched; the gate uses it
+ *  to warn the user in the approval dialog while keeping the detail in the
+ *  session log. */
 export type SmartShellDecision =
   | { readonly kind: 'allow'; readonly source: 'remembered' | 'classifier'; readonly selection?: SmartModelSelection }
   | { readonly kind: 'allow'; readonly source: 'read-only-git'; readonly label: string }
   | { readonly kind: 'allow'; readonly source: 'read-only-commands'; readonly label: string }
   | { readonly kind: 'allow'; readonly source: 'run-code-gate'; readonly label: string }
-  | { readonly kind: 'ask'; readonly detail: string; readonly selection?: SmartModelSelection }
+  | { readonly kind: 'ask'; readonly detail: string; readonly selection?: SmartModelSelection; readonly danger?: true }
 
 /** Factory return type. */
 export type SmartShellEvaluator = (
@@ -646,7 +649,7 @@ export function createSmartShellEvaluator(options: {
     const matchText = `${reasonForExec?.(exec.name) ?? ''}\n${toolArgumentsString ?? ''}`
     const danger = findSmartDangerMatch(matchText, patterns)
     if (danger !== undefined) {
-      return { kind: 'ask', detail: `pattern=${danger.source}` }
+      return { kind: 'ask', detail: `pattern=${danger.source}`, danger: true }
     }
 
     // Read-only command fast-path. Positioned AFTER the danger list so no
