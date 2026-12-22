@@ -24,7 +24,10 @@ log tag are unchanged. The new layer has its own switch, `readOnlyCommands`
    and `wc -l "dir name/file"` can match. Sharing one parser would either reopen the
    git quote rule or force the basic layer to reject common read-only forms.
    Separate modules also keep the two switches and decision-log tags
-   independent, and leave the existing git tests untouched.
+   independent, and leave the existing git tests untouched. (The git layer
+   later gained `head` only as a link in a chain that also contains a git
+   invocation, under its no-quotes rule; standalone `head` and the other basic
+   commands remain here. See ADR 0003 revision 3.)
 2. **A regex allowlist, mirroring the danger list.** Rejected for the same
    reason as ADR 0003: the danger list is a blocklist where a loose pattern
    only costs an extra prompt; an allowlist has the opposite failure polarity,
@@ -109,6 +112,11 @@ log tag are unchanged. The new layer has its own switch, `readOnlyCommands`
   `git status && wc -l README.md` ask under
   `request` / `auto-edit` and falls through to session memory / the classifier
   under `smart`.
+- `head` is the one link whose layer depends on the chain: a chain that contains
+  a `head` link and at least one git invocation (`git log | head`,
+  `head -1 file && git status`) is handled by the git layer and follows
+  `readOnlyGitCommands`; without a git link, `head` stays with the basic layer
+  and follows `readOnlyCommands`.
 - Request and auto-edit mode contracts narrow again: "shell family requires
   approval" now has both a read-only git exception and a read-only basic
   command exception. CONTEXT.md states the new layer separately.

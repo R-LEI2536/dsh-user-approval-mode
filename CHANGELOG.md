@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`head` joins read-only git chains.** A chain that pipes a read-only git
+  command into `head` (`git status --porcelain=v1 -uall | head -50`,
+  `git log | head`) or sequences `head` with a git command (`git status &&
+  head -1`) now follows `readOnlyGitCommands`; a chain containing `head` must
+  contain at least one git invocation, so `head`-only chains (`head -n 5
+  README.md`, `ls | head`) stay with the basic layer and `readOnlyCommands`.
+  Quoted `head` arguments in a git chain (`git status | head "file name"`), other non-git
+  consumers (`git log | cat`), cross-layer chains (`git status && pwd`,
+  `git status | grep`), redirection, and wrappers still ask. The settings text,
+  ADRs, READMEs, CONTEXT, bundled shell-style skill, and tests were updated.
+  `lib/` is rebuilt.
+
 - **Dangerous-command warning in smart approval prompts.** In `smart` mode,
   a shell call caught by the danger list — including a top-level `run_code`
   program — now starts the approval dialog title with `⚠ Dangerous command — `
@@ -28,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Verified
 
+- After adding `head` to git chains, `pnpm typecheck`, 255 tests, and
+  `pnpm build` pass; `lib/` was regenerated.
 - `pnpm typecheck`, `pnpm test`, and `pnpm build` pass in the feature worktree.
 
 ## [0.20.0] - 2026-12-21

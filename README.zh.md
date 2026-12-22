@@ -12,7 +12,7 @@ DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-approval-policy-b
 - **Web UI 选择器与命令**：用输入框下方的芯片或 `/approval-mode` 命令切换模式。
 - **设置页面**：无需重启 DSH 即可编辑工具族名单、沙箱策略、审批文案模板与 smart 分类器路由。
 - **Smart shell 分类器**：五步流水线（危险清单 → 只读 git / 基础命令快路径 → 会话记忆 → LLM 分类器 → fail-safe）自动放行例行 shell 调用。
-- **只读 git 快路径**：严格解析的只读 git 命令链与 `echo` 行在 `request`、`auto-edit`、`smart` 下免审。
+- **只读 git 快路径**：严格解析的只读 git 命令链（可带 `echo`、`head` 环节）在 `request`、`auto-edit`、`smart` 下免审。
 - **只读基础命令快路径**：严格解析的 `pwd` / `ls` / `find` / `wc` / `grep` / `head` 命令链与 `echo` 行在 `request`、`auto-edit`、`smart` 下免审。
 - **PTC preset 支持**：`ptc` 下 `run_code` 程序按代码结构裁决，程序内每个 `tools.*` 子调用仍逐个过闸。
 - **自带 skill**：随包提供 `dsh-approval-shell-style`，告诉代理哪些命令对审批更友好。
@@ -219,9 +219,9 @@ PTC 调用会自动追加后缀：顶层 `run_code` 的 ask 追加 `[code: …]`
 只有每一环都是严格解析后的只读调用时，整条 shell 命令才免审：
 
 - **放行形式**：`git status`、`log`、`diff`、`show`、`rev-parse`、`rev-list`、`describe`、`shortlog`、`show-ref`、`for-each-ref`、`ls-files`、`ls-tree`、`blame`、`name-rev`、`merge-base`、`count-objects`；以及 `git branch`、`tag`、`remote`（`-v`、`get-url`）、`stash list|show`、`worktree list`、`submodule status|summary` 的列表形式；允许 `git -C <path>` 与 `--no-pager` 前缀。
-- **命令链**：用 `;`、`&`、`|`、`&&`、`||` 或换行连接的链，只有每一环单独都豁免时才豁免。`echo "…"` 是唯一允许的非 git 环节。
-- **永不放行**：重定向（`>`、`>>`、`<`、`2>&1`）、命令替换、带引号的 git 参数、管道接到非 git 命令、包装器或环境变量前缀、`cd repo && git status`、配置/路径类全局选项、`--output*` / `--ext-diff` / `--textconv`、写形式、`config` / `symbolic-ref` / `grep` / `cat-file`，以及所有网络命令（`fetch`、`pull`、`clone`、`ls-remote`、`remote show`）。
-- **开关**：关掉 `readOnlyGitCommands` 可恢复 `request` 与 `auto-edit` 下的「shell 一律弹窗」（同时移除 `smart` 的这条短路）。每次放行都会记日志 `[dsh-user-approval[read-only-git]] decision=allow detail=<label>`。
+- **命令链**：用 `;`、`&`、`|`、`&&`、`||` 或换行连接的链，只有每一环单独都豁免时才豁免。`echo "…"` 与 `head …` 是允许的非 git 环节，但含 `head` 的链必须至少包含一个 git 环节（`git status | head -50`、`git log | head`、`git status && head -1`）。只有 `head` 的链（`head -n 5 README.md`、`ls | head`）仍归基础层处理。
+- **永不放行**：重定向（`>`、`>>`、`<`、`2>&1`）、命令替换、带引号的非 echo 参数（`git log --format='%h %s'`、`head "file name"`）、管道接到其他非 git 命令（`git log | cat`、`git status | grep`）、包装器或环境变量前缀、`cd repo && git status`、配置/路径类全局选项、`--output*` / `--ext-diff` / `--textconv`、写形式、`config` / `symbolic-ref` / `grep` / `cat-file`，以及所有网络命令（`fetch`、`pull`、`clone`、`ls-remote`、`remote show`）。
+- **开关**：关掉 `readOnlyGitCommands` 可恢复 `request` 与 `auto-edit` 下的「shell 一律弹窗」（同时移除 `smart` 的这条短路）。git 链里的 `head` 跟随这个开关；单独的 `head` 跟随 `readOnlyCommands`。每次放行都会记日志 `[dsh-user-approval[read-only-git]] decision=allow detail=<label>`。
 - **已知天花板**：`diff` / `log` / `show` / `blame` 仍可能执行仓库配置的 textconv 过滤器或外部 diff 驱动；只有显式 `--ext-diff` / `--textconv` 会被拒。见 [ADR 0003](docs/adr/0003-read-only-command-fast-path.md)。
 
 ### 只读基础命令
@@ -229,9 +229,9 @@ PTC 调用会自动追加后缀：顶层 `run_code` 的 ask 追加 `[code: …]`
 只有每一环都是严格解析后的 `pwd`、`ls`、`find`、`wc`、`grep`、`head` 调用或 `echo` 行时，整条 shell 命令才免审：
 
 - **放行形式**：`pwd`、`ls`、`wc`、`grep` 与 `head` 接受任意参数。`grep` 与 `head` 只读取文件或标准输入并输出到标准输出，没有写文件、执行程序或联网的选项。`wc` 的选项和文件路径都放行，包括 `--files0-from`；它只读取输入并输出统计，没有写文件或执行程序的选项。`find` 只允许开头的 `-H` / `-L` / `-P`、起始路径，以及下表白名单谓词组成的表达式。`echo "…"` 可以作为链中的一环。
-- **命令链**：用 `;`、`&`、`|`、`&&`、`||` 或换行连接的链，只有每一环都是上述命令或 `echo` 时才豁免。只由基础命令组成的管道（如 `ls | head`、`wc -l file | head`）放行。链中出现未支持的环节（`wc -l file | cat`）、跨层混合（`git status && wc -l README.md`）或跨层管道（`git log | head`）仍会弹窗；两层快路径不交叉匹配。
+- **命令链**：用 `;`、`&`、`|`、`&&`、`||` 或换行连接的链，只有每一环都是上述命令或 `echo` 时才豁免。只由基础命令组成的管道（如 `ls | head`、`wc -l file | head`）放行。链中出现未支持的环节（`wc -l file | cat`）或跨层混合（`git status && wc -l README.md`）仍会弹窗；除 `head` 外，两层快路径不交叉匹配。同时含 `head` 与 git 环节的链（`git log | head`、`head -1 file && git status`）由 git 层处理并跟随 `readOnlyGitCommands`；单独的 `head` 仍跟随 `readOnlyCommands`。
 - **`find` 白名单**：零参谓词与运算符 `-true`、`-false`、`-empty`、`-nouser`、`-nogroup`、`-readable`、`-writable`、`-executable`、`-print`、`-print0`、`-ls`、`-prune`、`-quit`、`!`、`-not`、`,`、`-a`、`-and`、`-o`、`-or`；一参谓词 `-name`、`-iname`、`-path`、`-ipath`、`-wholename`、`-iwholename`、`-regex`、`-iregex`、`-lname`、`-ilname`、`-type`、`-xtype`、`-size`、`-mtime`、`-mmin`、`-atime`、`-amin`、`-ctime`、`-cmin`、`-newer`、`-anewer`、`-cnewer`、`-user`、`-group`、`-uid`、`-gid`、`-perm`、`-links`、`-inum`、`-samefile`、`-fstype`、`-maxdepth`、`-mindepth`、`-used`、`-printf`，以及 `-newermt` 这类 `-newerXY` 写法。参数按位置吃：`find . -name "-delete"` 通过，而 `find . "-delete"` 与 `find . -name x -delete` 会弹窗。
-- **永不放行**：`find` 的写/执行动作（`-delete`、`-exec`、`-execdir`、`-ok`、`-okdir`、`-fprint`、`-fprint0`、`-fprintf`、`-fls`、`-D`、`-O`、`-files0-from`）、未列出的谓词与缩写、缺少操作数的谓词、括号分组、反斜杠转义、重定向、命令替换、引号里的分隔符、包装器或路径（`sudo ls`、`/bin/ls`、`"ls" -la`、`sudo wc`、`/usr/bin/wc`、`"wc" -l`、`sudo grep`、`/bin/grep`、`"grep" x`、`sudo head`、`/bin/head`、`"head" -1`、`cd / && ls`），以及混入 git 或其他命令的链（`git status && pwd` 两层都不匹配）。
+- **永不放行**：`find` 的写/执行动作（`-delete`、`-exec`、`-execdir`、`-ok`、`-okdir`、`-fprint`、`-fprint0`、`-fprintf`、`-fls`、`-D`、`-O`、`-files0-from`）、未列出的谓词与缩写、缺少操作数的谓词、括号分组、反斜杠转义、重定向、命令替换、引号里的分隔符、包装器或路径（`sudo ls`、`/bin/ls`、`"ls" -la`、`sudo wc`、`/usr/bin/wc`、`"wc" -l`、`sudo grep`、`/bin/grep`、`"grep" x`、`sudo head`、`/bin/head`、`"head" -1`、`cd / && ls`），以及同时含 git 环节与非 `head` 基础命令的混合链（`git status && pwd` 两层都不匹配；`git log | head` 归 git 层）。
 - **引号**：参数按 shell 引号规则切分（单双引号分组并去掉，相邻片段拼接）；引号未闭合会弹窗。整条文本禁止 `$`、反引号和反斜杠。
 - **开关**：关掉 `readOnlyCommands` 可恢复 `request` 与 `auto-edit` 下的「shell 一律弹窗」（同时移除 `smart` 的这条短路）。每次放行都会记日志 `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`。
 - **边界**：与 git 层同样保守——`find . -name "a;b"` 因切段不看引号而弹窗，`find . -printf "%p\n"` 因整条禁止反斜杠而弹窗。见 [ADR 0005](docs/adr/0005-read-only-basic-command-layer.md)。

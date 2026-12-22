@@ -73,6 +73,13 @@ test('gate: request mode allows a chain of read-only commands and logs the links
   assert.deepEqual(gate.logs, [`${READ_ONLY_LOG}status + echo + log`])
 })
 
+test('gate: request mode allows a git chain with head and logs the links', async () => {
+  const gate = makeGate('request')
+  const decision = await gate.decide('git status --porcelain=v1 -uall | head -50; echo ---; git ls-files .agents .dsh')
+  assert.deepEqual(decision, { kind: 'allow' })
+  assert.deepEqual(gate.logs, [`${READ_ONLY_LOG}status + head + echo + ls-files`])
+})
+
 test('gate: a chain with one writing link still asks (redirection wins)', async () => {
   const gate = makeGate('request')
   assert.equal((await gate.decide('echo x > /tmp/out && git status')).kind, 'ask')
@@ -99,6 +106,7 @@ test('gate: the deployer kill switch restores "shell always asks"', async () => 
   const gate = makeGate('request', { readOnlyGitCommands: false })
   assert.equal((await gate.decide('git status')).kind, 'ask')
   assert.equal((await gate.decide('git status && echo "=== log ===" && git log -1')).kind, 'ask')
+  assert.equal((await gate.decide('git status | head -50')).kind, 'ask')
   assert.deepEqual(gate.logs, [])
 })
 

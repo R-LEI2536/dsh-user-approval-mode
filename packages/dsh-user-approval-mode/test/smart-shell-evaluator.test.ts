@@ -195,6 +195,16 @@ test('evaluator: a read-only chain with an echo line approves without an LLM cal
   assert.equal(h.streamCalls, 0)
 })
 
+test('evaluator: a git chain with head approves without an LLM call', async () => {
+  const h = makeHarness({ llmAvailable: false })
+  const verdict = await h.evaluate({
+    name: 'bash',
+    arguments: { command: 'git status --porcelain=v1 -uall | head -50' },
+  })
+  assert.deepEqual(verdict, { kind: 'allow', source: 'read-only-git', label: 'status + head' })
+  assert.equal(h.streamCalls, 0)
+})
+
 test('evaluator: the danger list still wins over the read-only git fast-path', async () => {
   // A deployer can add a pattern that matches a read-only command; the
   // fast-path is positioned after the danger list, so the pattern wins.

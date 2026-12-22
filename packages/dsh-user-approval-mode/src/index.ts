@@ -12,8 +12,9 @@
  * - `off`      关闭模式系统，恢复官方原版行为（闸不拦截任何调用）。
  *
  * 只读 git 命令快路径（`readOnlyGitCommands`，默认开）：在 request /
- * auto-edit / smart 下，严格解析后的单条只读 git 调用免审。解析规则与
- * 已知天花板见 src/read-only-git.ts 与
+ * auto-edit / smart 下，严格解析后的只读 git 命令链（可带 `echo`、`head`
+ * 环节；含 `head` 时至少包含一个 git 调用）免审。解析规则与已知天花板见
+ * src/read-only-git.ts 与
  * docs/adr/0003-read-only-command-fast-path.md。该规则同时以打包 skill
  * `skills/dsh-approval-shell-style/SKILL.md` 的形式提供给会话（见
  * src/approval-skill.ts）。
@@ -247,7 +248,7 @@ export const Config: Schema<Config, VolatileConfig> = Schema.object({
     .description('Strategy for tools that fall in no family: "ask" (fail-safe, default) or "allow" (permissive).'),
   readOnlyGitCommands: Schema.boolean()
     .default(true)
-    .description('Auto-allow a single strictly-parsed read-only git command (git status, git log, git diff, …) in the shell family instead of prompting. Turn it off to restore "shell always asks" under request and auto-edit. See docs/adr/0003-read-only-command-fast-path.md.')
+    .description('Auto-allow a strictly-parsed chain of read-only git commands (git status, git log, git diff, …) with optional echo and head links, in the shell family instead of prompting; a head-only chain stays with readOnlyCommands. Turn it off to restore "shell always asks" under request and auto-edit. See docs/adr/0003-read-only-command-fast-path.md.')
     .volatile(),
   readOnlyCommands: Schema.boolean()
     .default(true)

@@ -7,11 +7,12 @@ The agent spends a large share of its shell calls on `git status`, `git log`,
 family — so `request` and `auto-edit` prompted on every one of them, and
 `smart` paid an LLM round-trip for them. We added a **read-only command
 fast-path**: when the command text is a chain of strictly-parsed read-only
-invocations (a `git status` / `git log` link, or an `echo` decoration line),
-the gate allows it without prompting (request / auto-edit / smart) and the
-smart-mode evaluator skips session memory and the classifier. The rules are
-code (`src/read-only-git.ts`), not configuration; the only knob is
-the `readOnlyGitCommands` switch (default on).
+invocations (a `git status` / `git log` link, an `echo` decoration line, or a
+`head` link in a chain that also contains a git link), the gate allows it
+without prompting (request / auto-edit / smart) and the smart-mode evaluator
+skips session memory and the classifier. The rules are code
+(`src/read-only-git.ts`), not configuration; the only knob is the
+`readOnlyGitCommands` switch (default on).
 
 ## Considered options
 
@@ -54,12 +55,12 @@ the `readOnlyGitCommands` switch (default on).
   allowed commands, and an `echo "=== x ==="` between them writes to stdout and
   nothing else. So the parser splits on `;` `&` `|` and newline and requires
   EVERY segment to pass the same table — one bad link (`git status && rm -rf /`,
-  `git log | head`) drops the whole chain back to "ask". Redirection is still
+  `git log | cat`) drops the whole chain back to "ask". Redirection is still
   rejected for the entire text before the split, which is the only way `echo`
-  could write a file (`echo x > f`), and quotes are still banned in git
-  segments because a quoted flag name hides itself from the flag checks
-  (`git diff "--output=/tmp/x"`); echo arguments may be quoted because they are
-  inert text.
+  could write a file (`echo x > f`), and quotes are still banned in non-echo
+  segments (`head` included) because a quoted flag name hides itself from the
+  flag checks (`git diff "--output=/tmp/x"`); echo arguments may be quoted
+  because they are inert text.
 - **This does not re-open ADR 0002's rejected "pure-rule auto-approve".**
   That option replaced the classifier for *all* shell commands and was
   rejected for not scaling. This is a short-circuit for the single
@@ -102,18 +103,33 @@ the `readOnlyGitCommands` switch (default on).
   reject the explicit `--ext-diff` / `--textconv` opt-ins. Closing it would
   need forcing `--no-textconv`/`--no-ext-diff` onto every diff-family
   invocation, which changes the output the user asked to see.
-- **Accepted boundary:** quoted GIT arguments do not match, so `git log
-  --format='%h %s'`, `git -C "a b" status` and git's `%(atom)` format syntax
-  (`(` is rejected) keep asking — fail-closed beats a quote-aware tokenizer.
-  Echo arguments may be quoted (`echo "=== x ==="`).
-- **Accepted boundary:** a pipe into a non-git consumer (`git log | head`),
-  every redirection (`git status 2>&1`, `git log > f`), and `cd repo && git
-  status` keep asking. A viewer/filter table would need a write-flag audit per
-  command (`sort -o`, `sed -i`, `tee`, `awk`), which is not worth one saved
-  prompt; `cd` changes what the following links read.
+- **Accepted boundary:** quoted arguments in a non-echo segment do not match,
+  so `git log --format='%h %s'`, `git -C "a b" status`,
+  `git status | head "file name"`, and git's `%(atom)` format syntax (`(` is
+  rejected) keep asking — fail-closed beats a quote-aware tokenizer. Echo
+  arguments may be quoted (`echo "=== x ==="`).
+- **Accepted boundary:** a pipe into any other non-git consumer
+  (`git log | cat`, `git log | tee out`), every redirection
+  (`git status 2>&1`, `git log > f`), and `cd repo && git status` keep asking.
+  `head` is the one allowed
+  non-git link, and only inside a chain that still contains a git link; a
+  head-only chain (`head -n 5 README.md`, `ls | head`) stays with the basic
+  layer (`readOnlyCommands`). A broader viewer/filter table would need a
+  write-flag audit per command (`sort -o`, `sed -i`, `tee`, `awk`), which is
+  not worth one saved prompt; `cd` changes what the following links read.
 
 ## Revision history
 
+- **Revision 3**: `head` is now accepted as a link in a git chain. `head` has
+  no option that writes a file, executes a program, or reaches the network, so
+  it is safe to allow. It is accepted only when the chain also contains at
+  least one git invocation: a head-only chain (`head -n 5 README.md`,
+  `ls | head`) remains the basic layer's, so its switch (`readOnlyCommands`),
+  log tag (`read-only-commands`), and standalone behaviour are unchanged. The
+  git layer's non-echo no-quotes rule still applies, so
+  `git status | head "file name"` asks. `git log | head` moved from the
+  accepted-boundary list to the allowed examples; `git status | grep` and
+  `git log | cat` still ask.
 - **Revision 2**: chains and `echo` lines were added after the fast-path had
   shipped and been verified live. Composition is safe under the same rule that
   made a single command safe — every link is vetted — so the change was
