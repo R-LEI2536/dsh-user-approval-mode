@@ -17,9 +17,9 @@ Use `read`, `glob`, `grep`, `list_directory`, `read_image`, and `todo_write` for
 A command skips approval only when every condition holds:
 
 1. The text is a chain of segments joined by `&&`, `;`, `|`, or newlines, and every segment qualifies on its own — one bad link sends the whole chain back to approval.
-2. Each segment is either `echo <any text>` or `git <read-only invocation>`.
+2. Each segment is either `echo <any text>`, `head <any arguments>`, or `git <read-only invocation>`; a chain containing `head` must also contain at least one git segment.
 3. The whole text contains none of: `<` `>` (redirection), `$`, a backtick, `(`, `)`, `{`, `}`, a backslash line continuation, CR, or NUL.
-4. A git segment contains no quotes (`'` or `"`). An echo segment may quote its text.
+4. A non-echo segment (git or `head`) contains no quotes (`'` or `"`). An echo segment may quote its text.
 5. Only the global options `-C <path>`, `--no-pager`, and `-P` may precede the subcommand; any other global option (`-c`, `--git-dir`, `--exec-path`, `--work-tree`, …) disqualifies the segment.
 6. The subcommand and its arguments match the table below, and no argument is `--ext-diff`, `--textconv`, or `--output*`.
 
@@ -30,7 +30,9 @@ A command skips approval only when every condition holds:
 | Listing / verify | `tag` | No positional argument, or `-l` / `--list` / `-v` / `--verify` (`git tag -l v1*` works); `-a`, `-s`, `-d`, `-m` disqualify |
 | Local read | `remote -v` / `remote get-url`, `stash list` / `stash show`, `worktree list`, `submodule status` / `submodule summary` | Only those sub-forms; bare `git stash` writes |
 
-**Common forms that drop back to approval:** `git log --format='%h %s'` (quotes), `git status 2>&1` (redirection), `git log | head` (cross-layer pipe), `cd repo && git status` (`cd`), `git -C "a b" status` (quoted path), `git grep` / `git check-ignore` / `git config` / `git cat-file` (not in the table), `git ls-remote` (network), and every writing subcommand.
+`head` is also accepted as a non-git link, but only in a chain that also has a git segment (`git status | head -50`, `git log | head`); its arguments are plain tokens with no quotes. A head-only chain (`head -n 5 README.md`, `ls | head`) belongs to section 3.
+
+**Common forms that drop back to approval:** `git log --format='%h %s'` (quotes), `git status 2>&1` (redirection), `git log | cat` (non-git consumer), `git status | grep` (cross-layer pipe), `git status | head "file name"` (quoted head argument), `cd repo && git status` (`cd`), `git -C "a b" status` (quoted path), `git grep` / `git check-ignore` / `git config` / `git cat-file` (not in the table), `git ls-remote` (network), and every writing subcommand.
 
 ## 3. The read-only basic-command fast path
 
@@ -42,7 +44,7 @@ A command skips approval only when every segment is a literal `pwd`, `ls`, `find
    - Zero-argument: `-true` `-false` `-empty` `-nouser` `-nogroup` `-readable` `-writable` `-executable` `-print` `-print0` `-ls` `-prune` `-quit`, and operators `!` `-not` `,` `-a` `-and` `-o` `-or`.
    - One-argument (the next token is the operand): `-name` `-iname` `-path` `-ipath` `-wholename` `-iwholename` `-regex` `-iregex` `-lname` `-ilname` `-type` `-xtype` `-size` `-mtime` `-mmin` `-atime` `-amin` `-ctime` `-cmin` `-newer` `-anewer` `-cnewer` `-user` `-group` `-uid` `-gid` `-perm` `-links` `-inum` `-samefile` `-fstype` `-maxdepth` `-mindepth` `-used` `-printf`, plus `-newerXY` forms such as `-newermt`.
 4. `find` write/execute actions (`-delete` `-exec` `-execdir` `-ok` `-okdir` `-fprint*` `-fls` `-D` `-O` `-files0-from`), unknown predicates, abbreviations, missing operands, parentheses, and backslash escapes are rejected.
-5. The two fast paths do not cross-match: `git status && pwd` and `git log | head` match neither and ask. `sudo ls`, `/bin/ls`, `"ls" -la`, `sudo wc`, `/usr/bin/wc`, `"wc" -l`, `sudo grep`, `/bin/grep`, `"grep" x`, `sudo head`, `/bin/head`, `"head" -1`, `cd / && ls`, `ls > out`, and `ls | cat` also ask.
+5. The two fast paths do not cross-match: `git status && pwd` matches neither and asks. `head`'s layer depends on the chain: with a git segment it belongs to the git layer (`git log | head`), without one it belongs here (`head -n 5 README.md`, `ls | head`). `sudo ls`, `/bin/ls`, `"ls" -la`, `sudo wc`, `/usr/bin/wc`, `"wc" -l`, `sudo grep`, `/bin/grep`, `"grep" x`, `sudo head`, `/bin/head`, `"head" -1`, `cd / && ls`, `ls > out`, and `ls | cat` also ask.
 
 Examples that pass: `pwd -P`, `ls -la /tmp`, `ls "dir name"`, `wc -l README.md`, `wc -c -- README.md`, `wc --files0-from=list`, `wc -l "dir name/file"`, `grep -n needle README.md`, `head -n 20 README.md`, `find . -maxdepth 2 -type f -name "*.md"`, `find . -name "-delete"`, `find . -type f -name "*.ts" -print0`, `wc -l file | head`, `ls | head`, `pwd && wc -l src/index.ts`, `pwd && echo "=== x ===" && ls && find . -name "*.ts"`.
 
@@ -54,6 +56,9 @@ git status --porcelain=v1 -uall && echo ---BRANCH--- && git branch --show-curren
 
 # Changed and untracked files
 git diff --stat HEAD && echo ---UNTRACKED--- && git ls-files --others --exclude-standard
+
+# Limit a long listing
+git status --porcelain=v1 -uall | head -50
 
 # Commit message style (sha + body, no quotes)
 git log -n 4 --format=%h%n%B
@@ -96,9 +101,9 @@ In a session on the `ptc` agent preset the model can call only `run_code`; the o
 
 - Is every segment a read-only `git` subcommand, a `pwd` / `ls` / `find` / `wc` / `grep` / `head` invocation, or an `echo`?
 - For `find`: only whitelisted predicates and operators, no write/execute actions, no parentheses or backslash escapes?
-- Any mixed chain across the git and basic layers (`git status && pwd`, `git log | head`, or `git status && wc -l README.md`)?
-- Any quotes inside a git segment? Any redirection, `$`, backtick, or parentheses anywhere?
-- Is every pipe consumer allowed by the same layer? A cross-layer pipe such as `git log | head` asks; `cat`, `sed`, and `awk` ask.
+- Any mixed chain across the git and basic layers (`git status && pwd`, `git status | grep`, or `git status && wc -l README.md`)?
+- Any quotes inside a git or head segment? Any redirection, `$`, backtick, or parentheses anywhere?
+- Is every pipe consumer allowed by the same layer? `head` is allowed inside a git chain and in basic-only chains; a cross-layer pipe such as `git status | grep` asks; `cat`, `sed`, and `awk` ask.
 - Any `cd`, `sudo`, `env`, `sh -c`, `-c`, or `--git-dir` in the command?
 - Are writes and network calls expected to prompt, rather than something to work around?
 

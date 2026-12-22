@@ -116,9 +116,14 @@ test('gate: a mixed git/basic chain asks under request', async () => {
   assert.equal((await gate.decide('git status && wc -l README.md')).kind, 'ask')
   assert.equal((await gate.decide('wc -l README.md && git status')).kind, 'ask')
   assert.equal((await gate.decide('git status && grep x file')).kind, 'ask')
-  assert.equal((await gate.decide('head -1 file && git status')).kind, 'ask')
-  assert.equal((await gate.decide('git log | head')).kind, 'ask')
   assert.deepEqual(gate.logs, [])
+})
+
+test('gate: head in a chain with a git link follows the git layer', async () => {
+  const gate = makeGate('request')
+  assert.deepEqual(await gate.decide('git log | head'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('head -1 file && git status'), { kind: 'allow' })
+  assert.deepEqual(gate.logs, [`${GIT_LOG}log + head`, `${GIT_LOG}head + status`])
 })
 
 test('gate: find actions such as -delete keep asking', async () => {
@@ -187,13 +192,17 @@ test('gate: a non-shell tool is unaffected by the basic fast-path', async () => 
 test('gate: the git and basic switches are independent', async () => {
   const basicOff = makeGate('request', { readOnlyCommands: false })
   assert.deepEqual(await basicOff.decide('git status'), { kind: 'allow' })
+  assert.deepEqual(await basicOff.decide('git status | head -50'), { kind: 'allow' })
   assert.equal((await basicOff.decide('pwd')).kind, 'ask')
   assert.equal((await basicOff.decide('wc -l README.md')).kind, 'ask')
-  assert.deepEqual(basicOff.logs, [`${GIT_LOG}status`])
+  assert.equal((await basicOff.decide('head -n 5 README.md')).kind, 'ask')
+  assert.deepEqual(basicOff.logs, [`${GIT_LOG}status`, `${GIT_LOG}status + head`])
 
   const gitOff = makeGate('request', { readOnlyGitCommands: false })
   assert.deepEqual(await gitOff.decide('pwd'), { kind: 'allow' })
   assert.deepEqual(await gitOff.decide('wc -l README.md'), { kind: 'allow' })
+  assert.deepEqual(await gitOff.decide('head -n 5 README.md'), { kind: 'allow' })
   assert.equal((await gitOff.decide('git status')).kind, 'ask')
-  assert.deepEqual(gitOff.logs, [`${BASIC_LOG}pwd`, `${BASIC_LOG}wc`])
+  assert.equal((await gitOff.decide('git status | head -50')).kind, 'ask')
+  assert.deepEqual(gitOff.logs, [`${BASIC_LOG}pwd`, `${BASIC_LOG}wc`, `${BASIC_LOG}head`])
 })

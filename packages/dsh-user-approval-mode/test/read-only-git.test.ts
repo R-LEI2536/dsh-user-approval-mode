@@ -76,6 +76,11 @@ const ALLOWED: ReadonlyArray<readonly [string, string]> = [
   ['git status;git diff --stat', 'status + diff'],
   ['git status || git log', 'status + log'],
   ['git log | git status', 'log + status'],
+  ['git status | head -50', 'status + head'],
+  ['git log | head', 'log + head'],
+  ['git status && head -1', 'status + head'],
+  ['head -1 file && git status', 'head + status'],
+  ['git status --porcelain=v1 -uall | head -50; echo ---; git ls-files .agents .dsh', 'status + head + echo + ls-files'],
   ['git status &&\n  git log -1', 'status + log'],
   ['git -C /repo status && git -C /repo log -1', 'status + log'],
   ['git stash list && git worktree list', 'stash list + worktree list'],
@@ -125,8 +130,6 @@ const DENIED: readonly string[] = [
   // Chains: one link that is not read-only rejects the whole command.
   'git status\nrm -rf /',
   'git status && cd /tmp && git log',
-  'git status && head -1',
-  'git log | head',
   'git status && git push',
   'git status && git branch -D feature',
   'git status &&',
@@ -134,6 +137,17 @@ const DENIED: readonly string[] = [
   'git status ; ; git log',
   'echo status && rm -rf /',
   'echo "a && rm -rf /"',
+
+  // `head` is accepted only in a chain that also contains a git link; a
+  // head-only chain stays with the basic layer, and quoted head arguments are
+  // still rejected here.
+  'head -n 5 README.md',
+  'head -n 5 README.md | head -1',
+  'ls | head',
+  'echo x | head',
+  'git status | head "file name"',
+  'git log | cat',
+  'git status | grep',
 
   // `echo` cannot edit: redirection is its only write path, and a non-git
   // consumer in the pipe is never in the table.
