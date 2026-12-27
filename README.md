@@ -75,7 +75,7 @@ pnpm typecheck   # both component test configs + shell
 pnpm build       # both components + shell
 ```
 
-Requires **DSH ≥ 0.3.0-rc.2**. Release history is in [CHANGELOG.md](./CHANGELOG.md); version-specific audits are in [`docs/`](./docs/).
+Requires **DSH `^0.3.0-rc.2 || ^0.4.0-rc.1`** (0.3.x from rc.2, or 0.4.x from rc.1). Release history is in [CHANGELOG.md](./CHANGELOG.md); version-specific audits are in [`docs/`](./docs/).
 
 ## Usage
 

@@ -75,7 +75,7 @@ pnpm typecheck   # 两个组件的测试配置 + 外壳
 pnpm build       # 两个组件 + 外壳
 ```
 
-要求 **DSH ≥ 0.3.0-rc.2**。发布历史见 [CHANGELOG.md](./CHANGELOG.md)，各版本的审计记录见 [`docs/`](./docs/)。
+要求 **DSH `^0.3.0-rc.2 || ^0.4.0-rc.1`**（0.3.x 自 rc.2 起，或 0.4.x 自 rc.1 起）。发布历史见 [CHANGELOG.md](./CHANGELOG.md)，各版本的审计记录见 [`docs/`](./docs/)。
 
 ## 使用方法
 
