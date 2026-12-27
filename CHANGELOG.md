@@ -44,6 +44,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `pnpm build` pass; `lib/` was regenerated.
 - `pnpm typecheck`, `pnpm test`, and `pnpm build` pass in the feature worktree.
 
+## [0.20.1] - 2026-12-27
+
+### Changed
+
+- **Aligns with DSH `0.4.0-rc.1`.** All `@deepseek-ai/dsh-*` devDependencies are
+  pinned exactly to `0.4.0-rc.1` (19 in the shell, 17 in
+  `dsh-user-approval-mode`, 11 in `dsh-user-approval-reject`);
+  `@deepseek-ai/cordis` and `@deepseek-ai/schemastery` dev pins follow the host
+  to `4.3.0` / `3.21.0`. The 17 DSH peers of the shell and the approval-mode
+  package become `^0.3.0-rc.2 || ^0.4.0-rc.1`; the 11 reject-policy peers become
+  `^0.2.2-rc.3 || ^0.3.0-rc.2 || ^0.4.0-rc.1`. No `engines.dsh` is added. The
+  `@rh854lkjd/dsh-tool-list-dir` dependency stays `>=0.2.7` and its lockfile
+  resolution stays `0.3.3`.
+- No plugin source changes are needed for `0.4.0-rc.1`. The one `kind: 'plugin'`
+  LLM classification request is transient and never enters Session
+  persistence. All three packages are bumped to `0.20.1`.
+
+### Verified
+
+- `pnpm install`, `pnpm run build`, `pnpm run typecheck`, and `pnpm run test`
+  pass: 255 approval-mode tests plus the reject-policy test with its drift
+  guard. The compatibility gate, evaluated with the real
+  `evaluatePluginCompatibility` from `@deepseek-ai/dsh-app-boot@0.4.0-rc.1`,
+  accepts all three shipped manifests at runtime `0.4.0-rc.1` and `0.3.0-rc.4`
+  and rejects `0.5.0`. A live `0.4.0-rc.1` host install, cold start, and UI
+  pass remain to be measured.
+
 ## [0.20.0] - 2026-12-21
 
 ### Added

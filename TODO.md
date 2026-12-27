@@ -1,5 +1,24 @@
 # TODO — 下次做
 
+## DSH 0.4.0-rc.1 实机验证与后续（2026-12-27）
+
+本轮只在 worktree `dsh-0.4.0-rc1` 完成声明与文档升级（三个包 `0.20.1`；DSH
+devDeps 精确钉 `0.4.0-rc.1`，`cordis` `4.3.0`，`schemastery` `3.21.0`；根与
+mode 的 17 条 DSH peer 为 `^0.3.0-rc.2 || ^0.4.0-rc.1`，reject 的 11 条为
+`^0.2.2-rc.3 || ^0.3.0-rc.2 || ^0.4.0-rc.1`）。`pnpm run build` / `typecheck`
+/ `test`（审批模式 255 个测试 + 拒绝策略测试与 `ci:drift`）和兼容门实算已通过。
+以下仍未做：
+
+- 在隔离 profile 安装并冷启动 `0.4.0-rc.1` 宿主：`dsh plugin --profile <name> add`
+  安装门、bundle 的 mode / reject 两行加载、`/approval-mode` 往返、chip / 设置页
+  / reject card 渲染与 locale 文案。
+- 可选迁移：客户端 `inject` 的 `remote.commands` / `remote.models` 点号键改为
+  `remote:commands` / `remote:models`（`0.4.0-rc.1` 仍兼容旧键）。
+- `@rh854lkjd/dsh-tool-list-dir` 的 `>=0.2.7` 依赖仍锁在 `0.3.3`，其旧 peer 链
+  产生的 peer 警告与本次升级无关；等 list-dir `0.4.7` 发布后另开提交清理。
+- 第一次在真实数据上启动 `0.4.0-rc.1` 宿主前，按指南 §7 备份 `workspace.json`、
+  `schedule.json` 与实际使用的 SQLite 数据库。
+
 ## smart 分类器：bash 与 run_code 用不同的 system prompt
 
 **背景**（2026-11-20，分支 `run-code-gate` @ `c9050be`）：
