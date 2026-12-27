@@ -5,7 +5,7 @@
 - **目标运行时**：`0.4.0-rc.1`（目标快照 `deepseek-harness-dsh-v0.4.0-rc.1` 根 `package.json:3`）
 - **本机环境**：Node `v26.15.0`、pnpm `11.28.5`；PATH 上没有 `dsh`，兼容门借用基线快照 `.tmp-compat/node_modules` 中已安装的 `@deepseek-ai/dsh-app-boot@0.4.0-rc.1`
 - **执行日期**：2026-12-27
-- **状态**：未提交；改动留在 worktree 分支工作区
+- **状态**：已提交（`0a9f157`）并合并到本地 `dev`（`3ddca9d`）；未推送、未合并 `main`，worktree 分支 `dsh-0.4.0-rc1` 保留
 
 本轮**执行了**依赖安装、锁文件重生成、`pnpm run build`、`pnpm run typecheck`、`pnpm run test`（审批模式 255 个测试；拒绝策略测试与 `ci:drift`）、兼容门实算和 bundle patch 解析 `[实跑]`；**没有执行** `0.4.0-rc.1` 宿主上的 `dsh plugin add` 安装门、冷启动和浏览器验证 `[未验证]`。
 
@@ -104,4 +104,4 @@
 - **`kind: 'plugin'` 分类请求未在目标宿主实际发出**：按源码它不进入 V4 持久化校验，但运行时如果 adapter 拒绝该 source，仍需改成 producer-owned kind `[未验证]`。
 - **`@rh854lkjd/dsh-tool-list-dir` 仍锁在 `0.3.3`**：其旧 peer 链产生 7 条 peer 警告；它不在本插件 `src/` 里被 import，本轮按指南保持不动，等 list-dir `0.4.7` 发布后另开提交清理 `[实跑]`/`[源码]`。
 - **真实数据启动前备份**：按指南 §7，第一次在真实数据上启动 `0.4.0-rc.1` 前备份 `workspace.json`、`schedule.json` 与实际使用的 SQLite 数据库 `[源码]`。
-- 本轮改动未提交、未推送，留在 worktree 分支 `dsh-0.4.0-rc1`。
+- 本轮改动已提交（`0a9f157`）并合并到本地 `dev`（`3ddca9d`）；未推送、未合并 `main`，worktree 与分支保留。
