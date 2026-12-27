@@ -1,6 +1,6 @@
 # dsh-approval-policy-bundle
 
-**Version 0.20.0** | [中文](./README.zh.md)
+**Version 0.20.1** | [中文](./README.zh.md)
 
 User approval bundle for DeepSeek Harness. One bundle (`dsh-approval-policy-bundle`) ships two components: **Approval modes** (`dsh-user-approval-mode`) controls when tools require confirmation, and **Reject policy** (`dsh-user-approval-reject`) controls what the model sees after you reject a tool call and whether that rejection also ends the current turn.
 

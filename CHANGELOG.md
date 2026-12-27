@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.20.1] - 2026-12-27
 
 ### Added
 
@@ -35,19 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `CONTEXT.md`, both READMEs, the settings hint, and rebuilt `lib/` describe
-  and ship the dangerous-command warning.
-
-### Verified
-
-- After adding `head` to git chains, `pnpm typecheck`, 255 tests, and
-  `pnpm build` pass; `lib/` was regenerated.
-- `pnpm typecheck`, `pnpm test`, and `pnpm build` pass in the feature worktree.
-
-## [0.20.1] - 2026-12-27
-
-### Changed
-
 - **Aligns with DSH `0.4.0-rc.1`.** All `@deepseek-ai/dsh-*` devDependencies are
   pinned exactly to `0.4.0-rc.1` (19 in the shell, 17 in
   `dsh-user-approval-mode`, 11 in `dsh-user-approval-reject`);
@@ -60,9 +47,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - No plugin source changes are needed for `0.4.0-rc.1`. The one `kind: 'plugin'`
   LLM classification request is transient and never enters Session
   persistence. All three packages are bumped to `0.20.1`.
+- `CONTEXT.md`, both READMEs, the settings hint, and rebuilt `lib/` describe
+  and ship the dangerous-command warning.
 
 ### Verified
 
+- After adding `head` to git chains, `pnpm typecheck`, 255 tests, and
+  `pnpm build` pass; `lib/` was regenerated.
+- `pnpm typecheck`, `pnpm test`, and `pnpm build` pass in the feature worktree.
 - `pnpm install`, `pnpm run build`, `pnpm run typecheck`, and `pnpm run test`
   pass: 255 approval-mode tests plus the reject-policy test with its drift
   guard. The compatibility gate, evaluated with the real
