@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **`apply_patch` is now in the default edit family.** DSH 0.4 resolves
+  `applyPatch` from `edit` (on by default), so a default install registers
+  `apply_patch`. The shipped list had omitted it since 0.11.0, when the tool
+  was off; the tool therefore fell through to `unclassified: ask` and prompted
+  under `auto-edit` while `write` and `edit` were auto-approved. Added to the
+  schema default, `cordis.patch.yml`, and the settings page fallback; the
+  default-list test pins it in `editTools` only. Installs that already save an
+  `editTools` value keep it until the list is edited or reset. Both READMEs and
+  the rebuilt `lib/` are updated.
+
 ## [0.20.1] - 2026-12-27
 
 ### Added

@@ -85,7 +85,7 @@ export const Config = Schema.object({
         .default('off')
         .description('The approval mode assigned to new sessions. Each session can still be switched at runtime via the composer chip.'),
     editTools: Schema.array(Schema.string())
-        .default(['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate'])
+        .default(['write', 'edit', 'apply_patch', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate'])
         .description('Tools classified as the "edit" family — file modifications. Auto-approved under auto-edit mode. `create_worktree` ships edit: it creates a new branch and checkout under the session\'s existing write policy, then changes the session directory. `office_convert` and `office_recalculate` ship edit: they produce a new output file in the Office kit output store, which the model copies with the shell.')
         .volatile(),
     shellTools: Schema.array(Schema.string())

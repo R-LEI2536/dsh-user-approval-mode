@@ -154,7 +154,7 @@ schema 默认值在 `packages/dsh-user-approval-mode/src/index.ts`；随包的 [
 
 | 族 | 默认工具 | 行为 |
 |----|---------|------|
-| **编辑** | `write`, `edit`, `str_replace_editor`, `update_goal`, `create_worktree`, `office_convert`, `office_recalculate` | 文件修改；`auto-edit` 下自动放行 |
+| **编辑** | `write`, `edit`, `apply_patch`, `str_replace_editor`, `update_goal`, `create_worktree`, `office_convert`, `office_recalculate` | 文件修改；`auto-edit` 下自动放行 |
 | **Shell** | `bash`, `pwsh`, `tool:bash`, `tool:pwsh` | 命令执行；快路径未放行时弹窗 |
 | **只读** | `read`, `glob`, `grep`, `read_image`, `list_directory`, `todo_write`, `list_subagent_models`, `schedule_list`, `schedule_view`, `working_directory`, `list_agents`, `job_list`, `get_goal`, `office_render` | 始终允许 |
 | **自动放行** | `ask_user_question`, `exit_plan_mode`, `job_output`, `skill`, `subagent`, `subagent_fork`, `present`, `wait_agent`, `send_message`, `job_kill`, `team_task_create`, `team_task_get`, `team_task_list`, `team_task_update`, `run_code`，外加全部 17 个 `mnemon_*` 工具 | 始终绕过审批；先于族分类检查 |
@@ -164,7 +164,7 @@ schema 默认值在 `packages/dsh-user-approval-mode/src/index.ts`；随包的 [
 
 `dsh-mnemon` 的全部 17 个 `mnemon_*` 工具默认自动放行；宿主未注册的工具名永远不会被匹配。
 
-`apply_patch` 不在默认编辑名单中。DSH 0.3 开启 `edit` 时默认注册它；请把 `apply_patch` 加进 `editTools`，否则它会落到 `unclassified: ask`。
+`apply_patch` 在默认编辑名单中。DSH 0.4 里 `applyPatch` 默认跟随 `edit`（默认开启），因此它随 `write`、`edit` 一起注册。更早的宿主或显式关闭 `applyPatch` 时不会注册它，名单里的名字不起作用。
 
 这四份名单由 `packages/dsh-user-approval-mode/test/tool-family-defaults.test.ts` 钉住。
 

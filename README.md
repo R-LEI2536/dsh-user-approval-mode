@@ -154,7 +154,7 @@ The schema defaults live in `packages/dsh-user-approval-mode/src/index.ts`; the 
 
 | Family | Default tools | Behavior |
 |--------|---------------|----------|
-| **Edit** | `write`, `edit`, `str_replace_editor`, `update_goal`, `create_worktree`, `office_convert`, `office_recalculate` | File modifications; auto-approved under `auto-edit` |
+| **Edit** | `write`, `edit`, `apply_patch`, `str_replace_editor`, `update_goal`, `create_worktree`, `office_convert`, `office_recalculate` | File modifications; auto-approved under `auto-edit` |
 | **Shell** | `bash`, `pwsh`, `tool:bash`, `tool:pwsh` | Command execution; prompts unless the fast path allows it |
 | **Read-only** | `read`, `glob`, `grep`, `read_image`, `list_directory`, `todo_write`, `list_subagent_models`, `schedule_list`, `schedule_view`, `working_directory`, `list_agents`, `job_list`, `get_goal`, `office_render` | Always allowed |
 | **Auto-allow** | `ask_user_question`, `exit_plan_mode`, `job_output`, `skill`, `subagent`, `subagent_fork`, `present`, `wait_agent`, `send_message`, `job_kill`, `team_task_create`, `team_task_get`, `team_task_list`, `team_task_update`, `run_code`, plus all 17 `mnemon_*` tools | Always bypass approval; checked before families |
@@ -164,7 +164,7 @@ The schema defaults live in `packages/dsh-user-approval-mode/src/index.ts`; the 
 
 All 17 `mnemon_*` tools from `dsh-mnemon` ship auto-allowed; tool names a host does not register are never matched.
 
-`apply_patch` is not in the default edit list. DSH 0.3 registers it by default when `edit` is enabled; add `apply_patch` to `editTools`, otherwise it falls through to `unclassified: ask`.
+`apply_patch` is in the default edit list. DSH 0.4 resolves `applyPatch` from `edit` (on by default), so it is registered alongside `write` and `edit`. Older hosts, or a host with `applyPatch: false`, never register it, and the name is inert there.
 
 The four lists are pinned by `packages/dsh-user-approval-mode/test/tool-family-defaults.test.ts`.
 
