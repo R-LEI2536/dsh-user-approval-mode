@@ -111,8 +111,6 @@ test('gate: the readOnlyCommands kill switch restores "shell always asks"', asyn
 
 test('gate: a mixed git/basic chain asks under request', async () => {
   const gate = makeGate('request')
-  assert.equal((await gate.decide('git status && pwd')).kind, 'ask')
-  assert.equal((await gate.decide('pwd && git status')).kind, 'ask')
   assert.equal((await gate.decide('git status && wc -l README.md')).kind, 'ask')
   assert.equal((await gate.decide('wc -l README.md && git status')).kind, 'ask')
   assert.equal((await gate.decide('git status && grep x file')).kind, 'ask')
@@ -124,6 +122,20 @@ test('gate: head in a chain with a git link follows the git layer', async () => 
   assert.deepEqual(await gate.decide('git log | head'), { kind: 'allow' })
   assert.deepEqual(await gate.decide('head -1 file && git status'), { kind: 'allow' })
   assert.deepEqual(gate.logs, [`${GIT_LOG}log + head`, `${GIT_LOG}head + status`])
+})
+
+test('gate: pwd in a chain with a git link follows the git layer', async () => {
+  const gate = makeGate('request')
+  assert.deepEqual(await gate.decide('git status && pwd'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('pwd && git log'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('git status && pwd -P'), { kind: 'allow' })
+  assert.deepEqual(await gate.decide('pwd -P'), { kind: 'allow' })
+  assert.deepEqual(gate.logs, [
+    `${GIT_LOG}status + pwd`,
+    `${GIT_LOG}pwd + log`,
+    `${GIT_LOG}status + pwd`,
+    `${BASIC_LOG}pwd`,
+  ])
 })
 
 test('gate: find actions such as -delete keep asking', async () => {
@@ -193,10 +205,15 @@ test('gate: the git and basic switches are independent', async () => {
   const basicOff = makeGate('request', { readOnlyCommands: false })
   assert.deepEqual(await basicOff.decide('git status'), { kind: 'allow' })
   assert.deepEqual(await basicOff.decide('git status | head -50'), { kind: 'allow' })
+  assert.deepEqual(await basicOff.decide('git status && pwd'), { kind: 'allow' })
   assert.equal((await basicOff.decide('pwd')).kind, 'ask')
   assert.equal((await basicOff.decide('wc -l README.md')).kind, 'ask')
   assert.equal((await basicOff.decide('head -n 5 README.md')).kind, 'ask')
-  assert.deepEqual(basicOff.logs, [`${GIT_LOG}status`, `${GIT_LOG}status + head`])
+  assert.deepEqual(basicOff.logs, [
+    `${GIT_LOG}status`,
+    `${GIT_LOG}status + head`,
+    `${GIT_LOG}status + pwd`,
+  ])
 
   const gitOff = makeGate('request', { readOnlyGitCommands: false })
   assert.deepEqual(await gitOff.decide('pwd'), { kind: 'allow' })
@@ -204,5 +221,6 @@ test('gate: the git and basic switches are independent', async () => {
   assert.deepEqual(await gitOff.decide('head -n 5 README.md'), { kind: 'allow' })
   assert.equal((await gitOff.decide('git status')).kind, 'ask')
   assert.equal((await gitOff.decide('git status | head -50')).kind, 'ask')
+  assert.equal((await gitOff.decide('git status && pwd')).kind, 'ask')
   assert.deepEqual(gitOff.logs, [`${BASIC_LOG}pwd`, `${BASIC_LOG}wc`, `${BASIC_LOG}head`])
 })

@@ -8,7 +8,7 @@ family — so `request` and `auto-edit` prompted on every one of them, and
 `smart` paid an LLM round-trip for them. We added a **read-only command
 fast-path**: when the command text is a chain of strictly-parsed read-only
 invocations (a `git status` / `git log` link, an `echo` decoration line, or a
-`head` link in a chain that also contains a git link), the gate allows it
+`head` / `pwd` link in a chain that also contains a git link), the gate allows it
 without prompting (request / auto-edit / smart) and the smart-mode evaluator
 skips session memory and the classifier. The rules are code
 (`src/read-only-git.ts`), not configuration; the only knob is the
@@ -57,10 +57,10 @@ skips session memory and the classifier. The rules are code
   EVERY segment to pass the same table — one bad link (`git status && rm -rf /`,
   `git log | cat`) drops the whole chain back to "ask". Redirection is still
   rejected for the entire text before the split, which is the only way `echo`
-  could write a file (`echo x > f`), and quotes are still banned in non-echo
-  segments (`head` included) because a quoted flag name hides itself from the
-  flag checks (`git diff "--output=/tmp/x"`); echo arguments may be quoted
-  because they are inert text.
+could write a file (`echo x > f`), and quotes are still banned in non-echo
+segments (`head` and `pwd` included) because a quoted flag name hides itself
+from the flag checks (`git diff "--output=/tmp/x"`, `git status && pwd "x"`);
+echo arguments may be quoted because they are inert text.
 - **This does not re-open ADR 0002's rejected "pure-rule auto-approve".**
   That option replaced the classifier for *all* shell commands and was
   rejected for not scaling. This is a short-circuit for the single
@@ -105,21 +105,31 @@ skips session memory and the classifier. The rules are code
   invocation, which changes the output the user asked to see.
 - **Accepted boundary:** quoted arguments in a non-echo segment do not match,
   so `git log --format='%h %s'`, `git -C "a b" status`,
-  `git status | head "file name"`, and git's `%(atom)` format syntax (`(` is
-  rejected) keep asking — fail-closed beats a quote-aware tokenizer. Echo
-  arguments may be quoted (`echo "=== x ==="`).
+  `git status | head "file name"`, `git status && pwd "x"`, and git's
+  `%(atom)` format syntax (`(` is rejected) keep asking — fail-closed beats a
+  quote-aware tokenizer. Echo arguments may be quoted (`echo "=== x ==="`).
 - **Accepted boundary:** a pipe into any other non-git consumer
   (`git log | cat`, `git log | tee out`), every redirection
   (`git status 2>&1`, `git log > f`), and `cd repo && git status` keep asking.
-  `head` is the one allowed
-  non-git link, and only inside a chain that still contains a git link; a
-  head-only chain (`head -n 5 README.md`, `ls | head`) stays with the basic
-  layer (`readOnlyCommands`). A broader viewer/filter table would need a
-  write-flag audit per command (`sort -o`, `sed -i`, `tee`, `awk`), which is
-  not worth one saved prompt; `cd` changes what the following links read.
+  `head` and `pwd` are the allowed non-git links, and only inside a chain that
+  still contains a git link; a head-only or pwd-only chain (`head -n 5
+  README.md`, `ls | head`, `pwd && ls`) stays with the basic layer
+  (`readOnlyCommands`). A broader viewer/filter table would need a write-flag
+  audit per command (`sort -o`, `sed -i`, `tee`, `awk`), which is not worth
+  one saved prompt; `cd` changes what the following links read.
 
 ## Revision history
 
+- **Revision 4**: `pwd` is now accepted as a non-git link in a git chain,
+  following the same rule as `head`: the chain must also contain at least one
+  git link, and the non-echo no-quotes rule still applies. `git status && pwd`,
+  `pwd && git log`, and `git status && pwd -P` follow `readOnlyGitCommands`
+  and log labels such as `status + pwd` and `pwd + log`; pwd-only chains
+  (`pwd`, `pwd && ls`, `pwd && head`) stay with the basic layer and
+  `readOnlyCommands`. `git status && pwd "x"`, `git status && /bin/pwd`,
+  redirection, and wrappers still ask. The pwd branch sits after the quote
+  check and is not in `STDOUT_COMMANDS`, so pure pwd is not intercepted by the
+  git layer.
 - **Revision 3**: `head` is now accepted as a link in a git chain. `head` has
   no option that writes a file, executes a program, or reaches the network, so
   it is safe to allow. It is accepted only when the chain also contains at

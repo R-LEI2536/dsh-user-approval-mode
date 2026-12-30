@@ -8,9 +8,10 @@
  * asking, and the parser is deliberately biased towards `undefined`.
  *
  * Two shapes carry their own rules: a CHAIN is vetted link by link (one bad
- * link rejects the whole command), and `echo` is the one non-git command in
- * the table — its quoted arguments are fine, while a quoted GIT argument stays
- * out because a quoted flag name would slip past the flag checks.
+ * link rejects the whole command), and `echo` is the one non-git command
+ * accepted without a git link — its quoted arguments are fine, while a quoted
+ * GIT argument stays out because a quoted flag name would slip past the flag
+ * checks. `head` and `pwd` are accepted only as links alongside a git command.
  *
  * The last test pins the schema default of the deployer kill switch, which is
  * what an unconfigured deployment (and every existing `cordis.patch.yml` that
@@ -80,6 +81,10 @@ const ALLOWED: ReadonlyArray<readonly [string, string]> = [
   ['git log | head', 'log + head'],
   ['git status && head -1', 'status + head'],
   ['head -1 file && git status', 'head + status'],
+  ['git status && pwd', 'status + pwd'],
+  ['pwd && git log', 'pwd + log'],
+  ['git status && pwd -P', 'status + pwd'],
+  ['pwd && git status | head', 'pwd + status + head'],
   ['git status --porcelain=v1 -uall | head -50; echo ---; git ls-files .agents .dsh', 'status + head + echo + ls-files'],
   ['git status &&\n  git log -1', 'status + log'],
   ['git -C /repo status && git -C /repo log -1', 'status + log'],
@@ -148,6 +153,18 @@ const DENIED: readonly string[] = [
   'git status | head "file name"',
   'git log | cat',
   'git status | grep',
+
+  // `pwd` follows the same chain rule as `head`: it is accepted in a git
+  // chain only, with the no-quotes rule and a literal command word.
+  'pwd',
+  'pwd -P',
+  'pwd && ls',
+  'pwd && head',
+  'pwd && echo x',
+  'git status && pwd "x"',
+  "git status && pwd 'x'",
+  'git status && /bin/pwd',
+  'pwd && git status "x"',
 
   // `echo` cannot edit: redirection is its only write path, and a non-git
   // consumer in the pipe is never in the table.

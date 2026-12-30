@@ -205,6 +205,16 @@ test('evaluator: a git chain with head approves without an LLM call', async () =
   assert.equal(h.streamCalls, 0)
 })
 
+test('evaluator: pwd in a git chain approves through the read-only git fast-path', async () => {
+  const h = makeHarness({ llmAvailable: false })
+  const verdict = await h.evaluate({
+    name: 'bash',
+    arguments: { command: 'git status && pwd' },
+  })
+  assert.deepEqual(verdict, { kind: 'allow', source: 'read-only-git', label: 'status + pwd' })
+  assert.equal(h.streamCalls, 0)
+})
+
 test('evaluator: the danger list still wins over the read-only git fast-path', async () => {
   // A deployer can add a pattern that matches a read-only command; the
   // fast-path is positioned after the danger list, so the pattern wins.
@@ -217,6 +227,16 @@ test('evaluator: the danger list still wins over the read-only git fast-path', a
 test('evaluator: the fast-path can be switched off', async () => {
   const h = makeHarness({ configOverrides: { readOnlyGitCommands: false }, llmAvailable: false })
   const verdict = await h.evaluate({ name: 'bash', arguments: { command: 'git status' } })
+  assert.equal(verdict.kind, 'ask')
+  assert.equal(verdict.detail, 'llm-unavailable')
+})
+
+test('evaluator: a git+pwd chain asks when readOnlyGitCommands is off', async () => {
+  const h = makeHarness({ configOverrides: { readOnlyGitCommands: false }, llmAvailable: false })
+  const verdict = await h.evaluate({
+    name: 'bash',
+    arguments: { command: 'git status && pwd' },
+  })
   assert.equal(verdict.kind, 'ask')
   assert.equal(verdict.detail, 'llm-unavailable')
 })

@@ -25,9 +25,10 @@ log tag are unchanged. The new layer has its own switch, `readOnlyCommands`
    git quote rule or force the basic layer to reject common read-only forms.
    Separate modules also keep the two switches and decision-log tags
    independent, and leave the existing git tests untouched. (The git layer
-   later gained `head` only as a link in a chain that also contains a git
-   invocation, under its no-quotes rule; standalone `head` and the other basic
-   commands remain here. See ADR 0003 revision 3.)
+   later gained `head` and then `pwd` only as links in a chain that also
+   contains a git invocation, under its no-quotes rule; standalone `head` /
+   `pwd` and the other basic commands remain here. See ADR 0003 revisions 3
+   and 4.)
 2. **A regex allowlist, mirroring the danger list.** Rejected for the same
    reason as ADR 0003: the danger list is a blocklist where a loose pattern
    only costs an extra prompt; an allowlist has the opposite failure polarity,
@@ -43,9 +44,11 @@ log tag are unchanged. The new layer has its own switch, `readOnlyCommands`
    argument is "every link matches this grammar as a whole". A combined parser
    would need to prove the union safe, and the union is exactly where an
    accidental widening could hide. Keeping the layers separate makes
-   `git status && pwd` fail both and fall through to the existing prompt /
-   classifier path. The cost is one extra prompt for a chain that could be
-   statically allowed; that is the intended fail-closed direction.
+   `git status && wc -l README.md` fail both and fall through to the existing
+   prompt / classifier path; the only cross-layer links are the chain-dependent
+   `head` and `pwd` links owned by the git layer when a git link is present
+   (ADR 0003 revisions 3 and 4). The cost is one extra prompt for a chain that
+   could be statically allowed; that is the intended fail-closed direction.
 5. **Accept `find` by blacklisting write/execute actions.** Rejected: the
    action list grows (`-delete`, `-exec`, `-execdir`, `-ok`, `-okdir`,
    `-fprint*`, `-fls`, `-D`, `-O`, `-files0-from`, …), and an unlisted action
@@ -108,15 +111,15 @@ log tag are unchanged. The new layer has its own switch, `readOnlyCommands`
   where the label is `pwd` / `ls` / `find` / `wc` / `grep` / `head` / `echo` or
   the chain links joined with ` + `. The git tag and the smart decision tag are
   unchanged.
-- A mixed chain does not cross layers: `git status && pwd` and
-  `git status && wc -l README.md` ask under
-  `request` / `auto-edit` and falls through to session memory / the classifier
-  under `smart`.
-- `head` is the one link whose layer depends on the chain: a chain that contains
-  a `head` link and at least one git invocation (`git log | head`,
-  `head -1 file && git status`) is handled by the git layer and follows
-  `readOnlyGitCommands`; without a git link, `head` stays with the basic layer
-  and follows `readOnlyCommands`.
+- A mixed chain does not cross layers: `git status && wc -l README.md` asks
+  under `request` / `auto-edit` and falls through to session memory / the
+  classifier under `smart`.
+- `head` and `pwd` are the links whose layer depends on the chain: a chain
+  that contains a `head` or `pwd` link and at least one git invocation
+  (`git log | head`, `head -1 file && git status`, `git status && pwd`,
+  `pwd && git log`) is handled by the git layer and follows
+  `readOnlyGitCommands`; without a git link, `head` and `pwd` stay with the
+  basic layer and follow `readOnlyCommands`.
 - Request and auto-edit mode contracts narrow again: "shell family requires
   approval" now has both a read-only git exception and a read-only basic
   command exception. CONTEXT.md states the new layer separately.
