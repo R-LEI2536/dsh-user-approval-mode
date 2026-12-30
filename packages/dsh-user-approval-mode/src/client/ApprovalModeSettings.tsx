@@ -1,5 +1,5 @@
 /**
- * ApprovalModeSettings: the settings.section page for editing the eleven
+ * ApprovalModeSettings: the settings.section page for editing the twelve
  * user-facing Config fields. Bound to the plugin entry's volatile Config via
  * the injected configuration form; reads via `form.getSnapshot()`, writes via
  * `form.set()` (merge into the profile user layer) or `form.unset(field)`
@@ -59,6 +59,7 @@ const FALLBACK: Required<Config> = {
   readOnlyGitCommands: true,
   readOnlyCommands: true,
   runCodePureExpressions: true,
+  smartDenySleep: true,
   sandboxDefaults: { request: 'workspace-write', 'auto-edit': 'workspace-write', smart: 'workspace-write', yolo: 'workspace-write' },
   askReason: '[{family}] Tool: {tool} | Mode: {mode}',
   smartProvider: null,
@@ -85,6 +86,7 @@ function readValue(snapshotValue: Config | undefined): Required<Config> {
     readOnlyGitCommands: c.readOnlyGitCommands ?? FALLBACK.readOnlyGitCommands,
     readOnlyCommands: c.readOnlyCommands ?? FALLBACK.readOnlyCommands,
     runCodePureExpressions: c.runCodePureExpressions ?? FALLBACK.runCodePureExpressions,
+    smartDenySleep: c.smartDenySleep ?? FALLBACK.smartDenySleep,
     sandboxDefaults: c.sandboxDefaults ?? FALLBACK.sandboxDefaults,
     askReason: c.askReason ?? FALLBACK.askReason,
     smartProvider: c.smartProvider ?? FALLBACK.smartProvider,
@@ -507,6 +509,21 @@ export function ApprovalModeSettings({ form, directory, t }: ApprovalModeSetting
               disabled={busy.has('runCodePureExpressions')}
               label={t('field.runCodePureExpressions')}
               onChange={(next) => { void commitField('runCodePureExpressions', next) }}
+            />
+          </FieldShell>
+
+          <FieldShell
+            label={t('field.smartDenySleep')}
+            descKey="desc.smartDenySleep"
+            t={t}
+            onReset={() => { reset('smartDenySleep') }}
+            resetLabel={t('reset.label')}
+          >
+            <Switch
+              checked={value.smartDenySleep}
+              disabled={busy.has('smartDenySleep')}
+              label={t('field.smartDenySleep')}
+              onChange={(next) => { void commitField('smartDenySleep', next) }}
             />
           </FieldShell>
         </div>

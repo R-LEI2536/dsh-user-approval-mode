@@ -40,7 +40,7 @@ node --import tsx --test packages/dsh-user-approval-mode/test/gate-read-only-git
 4. **Host / Client 边界不要打穿。** 裁决、模式状态、命令处理都在 Host；Client 只通过 slots 注册界面，通过 `remote.commands` 执行 `/approval-mode`、通过 `configForms` 读写配置，不在 Client 里持有业务真相。
 5. **用户可编辑配置必须是 volatile，并在事件发生时读取最新值。** 闸门用 `cfgThunk()` / `config.<field>.get()` 取当前配置，不能启动时快照一次就完事；部署方专属字段（`default`、`unclassified`、危险规则、会话记忆、提示词等）保持普通配置，不放进设置页。
 6. **拒绝检测只认结构化身份**：`error.info.name === 'ApprovalError'` 且 `error.info.code === 'APPROVAL_REJECTED'`。不要加按文案匹配的兜底；`APPROVAL_CANCELLED` / `APPROVAL_UNAVAILABLE` 不触发。改拒绝策略相关代码后必须让 `check-official-template.ts` 漂移校验通过。
-7. **只读 git / 基础命令快路径是严格解析器，不是模式清单，必须 fail-closed。** 放宽语法、加命令或改分层前先读对应 ADR 和测试；任何无法证明「不写、不执行、不联网」的链路都要落回 ask。smart 五步流水的顺序不能乱：危险清单 → 只读快路径 → 会话记忆 → LLM 分类器 → fail-safe。改命令契约还要同步自带 skill 的 `SKILL.md`。
+7. **只读 git / 基础命令快路径是严格解析器，不是模式清单，必须 fail-closed。** 放宽语法、加命令或改分层前先读对应 ADR 和测试；任何无法证明「不写、不执行、不联网」的链路都要落回 ask。smart 五步流水的顺序不能乱：危险清单 → 只读快路径 → 会话记忆 → LLM 分类器 → fail-safe。改命令契约还要同步自带 skill 的 `SKILL.md`。smart 的单条 sleep 硬拒绝在闸门里，排在五步流水线之前，五步顺序不变。
 8. **PTC 里 `run_code` 是 transport，不属于任何工具族**，它放 `autoAllowTools`，顶层调用按代码结构裁决，程序内每个 `tools.*` 子调用仍按真实工具名重入同一个闸门。
 9. **版本与兼容线三个包一起走。** DSH peer 范围、devDependencies 精确钉的宿主版本按 CONTEXT.md「DSH dependency line」维护；升级 DSH 线时参考 `docs/` 里最新一份兼容性审计，不能凭 README 猜测。只通过 GitHub 分发，不发 npm registry。
 

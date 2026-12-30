@@ -39,6 +39,7 @@ export declare const enPage: {
     'field.readOnlyGitCommands': string;
     'field.readOnlyCommands': string;
     'field.runCodePureExpressions': string;
+    'field.smartDenySleep': string;
     'field.sandboxRequest': string;
     'field.sandboxAutoEdit': string;
     'field.smartSandbox': string;
@@ -54,6 +55,7 @@ export declare const enPage: {
     'desc.readOnlyGitCommands': string;
     'desc.readOnlyCommands': string;
     'desc.runCodePureExpressions': string;
+    'desc.smartDenySleep': string;
     'desc.sandbox': string;
     'desc.askReason': string;
     'desc.smartProvider': string;
@@ -89,6 +91,7 @@ export declare const zhPage: {
     'field.readOnlyGitCommands': string;
     'field.readOnlyCommands': string;
     'field.runCodePureExpressions': string;
+    'field.smartDenySleep': string;
     'field.sandboxRequest': string;
     'field.sandboxAutoEdit': string;
     'field.smartSandbox': string;
@@ -104,6 +107,7 @@ export declare const zhPage: {
     'desc.readOnlyGitCommands': string;
     'desc.readOnlyCommands': string;
     'desc.runCodePureExpressions': string;
+    'desc.smartDenySleep': string;
     'desc.sandbox': string;
     'desc.askReason': string;
     'desc.smartProvider': string;

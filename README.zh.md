@@ -14,6 +14,7 @@ DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-approval-policy-b
 - **Smart shell 分类器**：五步流水线（危险清单 → 只读 git / 基础命令快路径 → 会话记忆 → LLM 分类器 → fail-safe）自动放行例行 shell 调用。
 - **只读 git 快路径**：严格解析的只读 git 命令链（可带 `echo`、`head` 环节）在 `request`、`auto-edit`、`smart` 下免审。
 - **只读基础命令快路径**：严格解析的 `pwd` / `ls` / `find` / `wc` / `grep` / `head` 命令链与 `echo` 行在 `request`、`auto-edit`、`smart` 下免审。
+- **Smart 单条 sleep 拒绝**：`smart` 模式下，整条命令只有一条独立 `sleep` 时直接拒绝，不弹审批；和其它命令连用、包装、循环、管道或重定向仍走原有流程（`smartDenySleep`，默认开启）。
 - **PTC preset 支持**：`ptc` 下 `run_code` 程序按代码结构裁决，程序内每个 `tools.*` 子调用仍逐个过闸。
 - **自带 skill**：随包提供 `dsh-approval-shell-style`，告诉代理哪些命令对审批更友好。
 - **沙箱集成**：切换模式时写入该模式配置的沙箱策略。
@@ -43,6 +44,8 @@ DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-approval-policy-b
 | `off` | 允许 | 允许 | 允许 | 允许 | 禁用，恢复 DSH 默认行为 |
 
 ¹ 例外：严格解析后的只读命令链（只读 git 命令、`pwd` / `ls` / `find` / `wc` / `grep` / `head`、`echo "…"` 行，或用 `&&` `;` `|` 串起来的组合）在这三个模式下免审——见[只读 git 命令](#只读-git-命令)与[只读基础命令](#只读基础命令)。
+
+`smart` 模式下，单条独立 `sleep` 还会在五步流水线之前被直接拒绝——见 [Smart 单条 sleep 拒绝](#smart-单条-sleep-拒绝)。
 
 **PTC agent preset 下这张表同样成立。** `ptc` 下模型只能直接调用 `run_code`；顶层程序先按代码结构裁决，程序内每个 `tools.*` 子调用仍按真实工具名逐个过闸。细节与限制见下文「PTC preset」一节。
 
@@ -96,7 +99,7 @@ pnpm build       # 两个组件 + 外壳
 
 ## 设置
 
-打开 **设置 → 审批模式**。页面提供工具族名单、`readOnlyGitCommands`、`readOnlyCommands` 与 `runCodePureExpressions` 三个开关、每个非 `off` 模式的 `sandboxDefaults`、审批文案模板，以及 smart 分类器的 provider / model / effort 选择器。可编辑字段都是 **live** 的——下一次工具调用即生效，无需重启；**重置** 会清除用户覆盖。
+打开 **设置 → 审批模式**。页面提供工具族名单、`readOnlyGitCommands`、`readOnlyCommands`、`runCodePureExpressions` 与 `smartDenySleep` 四个开关、每个非 `off` 模式的 `sandboxDefaults`、审批文案模板，以及 smart 分类器的 provider / model / effort 选择器。可编辑字段都是 **live** 的——下一次工具调用即生效，无需重启；**重置** 会清除用户覆盖。
 
 拒绝策略组件在 **插件** 页的 **拒绝策略** 行配置（该行的「配置」打开配置卡），也可在输入框下方的 **拒绝策略** 芯片上即时切换。它的设置命名空间是 `reject-policy`，插件页行配置 key 是 `dsh-approval-policy-bundle#reject-policy`。
 
@@ -181,6 +184,7 @@ schema 默认值在 `packages/dsh-user-approval-mode/src/index.ts`；随包的 [
 | `readOnlyGitCommands` | boolean | `true` | 放行严格解析的只读命令链（见[只读 git 命令](#只读-git-命令)） |
 | `readOnlyCommands` | boolean | `true` | 放行严格解析的只读基础命令链（见[只读基础命令](#只读基础命令)） |
 | `runCodePureExpressions` | boolean | `true` | 放行顶层 `run_code` 的宽语法；`false` 恢复严格语法（见下文 PTC preset） |
+| `smartDenySleep` | boolean | `true` | `smart` 模式下直接拒绝整条命令只有一条独立 `sleep` 的 shell 调用；`false` 交回正常 smart 流水线（见 [Smart 单条 sleep 拒绝](#smart-单条-sleep-拒绝)） |
 | `sandboxDefaults` | object | 所有非 `off` 模式均为 `workspace-write` | 切换进各模式时写入的沙箱策略；`off` 恢复组合默认 |
 | `askReason` | string | `[{family}] Tool: {tool} \| Mode: {mode}` | 审批弹窗模板。占位符：`{tool}`、`{mode}`、`{family}` |
 | `smartProvider` | string \| null | `null` | 分类器 LLM provider；`null` 继承宿主默认模型 |
@@ -235,6 +239,12 @@ PTC 调用会自动追加后缀：顶层 `run_code` 的 ask 追加 `[code: …]`
 - **引号**：参数按 shell 引号规则切分（单双引号分组并去掉，相邻片段拼接）；引号未闭合会弹窗。整条文本禁止 `$`、反引号和反斜杠。
 - **开关**：关掉 `readOnlyCommands` 可恢复 `request` 与 `auto-edit` 下的「shell 一律弹窗」（同时移除 `smart` 的这条短路）。每次放行都会记日志 `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`。
 - **边界**：与 git 层同样保守——`find . -name "a;b"` 因切段不看引号而弹窗，`find . -printf "%p\n"` 因整条禁止反斜杠而弹窗。见 [ADR 0005](docs/adr/0005-read-only-basic-command-layer.md)。
+
+### Smart 单条 sleep 拒绝
+
+`smart` 模式下，在五步流水线之前，闸门会直接拒绝整条命令只有一条独立 `sleep` 的 shell 调用（`smartDenySleep`，默认开启）。命中的写法有 `sleep`、`sleep 5`、`sleep 0.5`、`sleep "2"`，以及前后带空格的同样写法。返回 `{ kind: 'deny', reason: 'Standalone sleep commands are denied. Use job_output to wait for a background job, wait_agent to wait for subagents, or continue with other work.' }`，不带 `info`、`ApprovalError` 或 `APPROVAL_REJECTED`，因此不会触发拒绝策略停轮。它不弹审批、不调用分类器、不读写会话记忆、不进入危险清单，并记录日志 `[dsh-user-approval[smart]] decision=deny detail=single-sleep`。
+
+只拦单条 `sleep`。和其它命令连用（`sleep 5 && echo done`）、包装（`sudo sleep 5`、`bash -c "sleep 5"`）、循环、管道、重定向、命令替换以及其他命令仍走原有 smart 流程。顶层 `run_code` 的程序文本不检查，但程序里的 `bash` 子调用仍会进入同一个闸门。其他模式不变：`request` 与 `auto-edit` 仍弹审批，`yolo` 与 `off` 仍放行。关掉 `smartDenySleep` 后，单条 sleep 交回正常 smart 流水线。见 [ADR 0006](docs/adr/0006-smart-single-sleep-deny.md)。
 
 ## 拒绝策略
 
