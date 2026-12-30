@@ -1,6 +1,6 @@
 {
   "name": "dsh-approval-policy-bundle",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "DSH plugin bundle: approval modes plus reject policy",
   "icon": "./icon.svg",
   "type": "module",

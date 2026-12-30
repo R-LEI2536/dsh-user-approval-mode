@@ -1,6 +1,6 @@
 # dsh-approval-policy-bundle
 
-**版本 0.20.1** | [English](./README.md)
+**版本 0.21.0** | [English](./README.md)
 
 DeepSeek Harness 的用户审批 bundle。一个 bundle（`dsh-approval-policy-bundle`）包含两个组件：**审批模式**（`dsh-user-approval-mode`）控制工具执行前是否需要确认，**拒绝策略**（`dsh-user-approval-reject`）控制拒绝工具调用后模型看到的文案以及是否结束本轮。
 

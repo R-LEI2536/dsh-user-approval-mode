@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.21.0] - 2026-12-30
 
 ### Added
 
@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Version bumped to 0.21.0** across the shell and both component packages.
+
 - **`apply_patch` is now in the default edit family.** DSH 0.4 resolves
   `applyPatch` from `edit` (on by default), so a default install registers
   `apply_patch`. The shipped list had omitted it since 0.11.0, when the tool
@@ -51,6 +53,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`git status && pwd "x"`), `/bin/pwd`, redirection, and wrappers still ask.
   The settings text, ADRs, READMEs, CONTEXT, bundled shell-style skill, and
   tests were updated; `lib/` is rebuilt.
+
+### Verified
+
+- `pnpm build`, `pnpm test` (272 approval-mode tests plus the reject-policy
+  test and drift check), and `pnpm typecheck` pass.
 
 ## [0.20.1] - 2026-12-27
 
