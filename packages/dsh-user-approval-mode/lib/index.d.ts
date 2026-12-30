@@ -25,6 +25,12 @@
  * 它与只读 git 层独立，混合链两层都不匹配；规则见 src/read-only-commands.ts
  * 与 docs/adr/0005-read-only-basic-command-layer.md。
  *
+ * smart 单条 sleep 硬拒绝（`smartDenySleep`，默认开）：在 smart 模式的 shell
+ * 分支里、sandbox 提权检查与五步流水线之前，整条命令只有一条独立 `sleep`
+ * 时直接返回 `{ kind: 'deny' }`（不弹审批、不调模型、不读写会话记忆、不带
+ * 结构化拒绝身份）。识别规则见 src/smart-sleep-deny.ts 与
+ * docs/adr/0006-smart-single-sleep-deny.md。
+ *
  * 切换模式（`/approval-mode <mode>`）时联动写入 `sandbox/mode`：
  * request/auto-edit/yolo → 配置默认（默认 workspace-write）；off → 组合默认。
  * 三个旋钮（approval/mode、sandbox/mode、approval/policy）互相独立、last-write-wins。
@@ -102,6 +108,10 @@ export interface Config {
      *  tools.* 调用、接结果变量与受信值 return 免弹。对应 run-code-gate 的
      *  tools-and-pure / pure 两类 verdict。 */
     runCodePureExpressions?: boolean;
+    /** smart 模式下拦截单条独立 `sleep` 命令的开关（默认 true，设置页可改）。
+     *  命中时闸门在 sandbox 提权与五步流水线之前直接返回 deny，不弹审批、
+     *  不调模型；只检查整条命令只有一条 sleep 的形态，链、包装、循环仍走原流程。 */
+    smartDenySleep?: boolean;
     /** 切到各模式时联动写入的 sandbox 默认；`off` 写组合默认。 */
     sandboxDefaults?: Partial<Record<'request' | 'auto-edit' | 'smart' | 'yolo', 'read-only' | 'workspace-write' | 'danger-full-access'>>;
     /** 审批 ask 的 reason 模板，支持 {tool}/{mode}/{family} 插值。缺省走内置双语模板：zh UI 显示中文版，日志记英文。 */
@@ -126,7 +136,7 @@ export interface Config {
     smartClassifierPrompt?: string;
 }
 /**
- * 运行时 Config：11 个设置页可编辑字段包在 `Volatile<T>` 引用里（live，随 profile
+ * 运行时 Config：12 个设置页可编辑字段包在 `Volatile<T>` 引用里（live，随 profile
  * user 层更新），其余 8 个部署方-only 字段为启动时定值的普通值。类型镜像
  * `Config` schema（含 `.volatile()` 链）的校验输出，apply 按此形状读配置。
  */
@@ -140,6 +150,7 @@ export interface VolatileConfig {
     readOnlyGitCommands: Volatile<boolean>;
     readOnlyCommands: Volatile<boolean>;
     runCodePureExpressions: Volatile<boolean>;
+    smartDenySleep: Volatile<boolean>;
     sandboxDefaults: Volatile<Partial<Record<'request' | 'auto-edit' | 'smart' | 'yolo', 'read-only' | 'workspace-write' | 'danger-full-access'>>>;
     askReason: Volatile<string>;
     smartProvider: Volatile<string | null>;

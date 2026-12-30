@@ -73,6 +73,17 @@ test('defaults: create_worktree ships in the edit family, not auto-allowed', () 
   assert.ok(!defaultList('autoAllowTools').includes('create_worktree'), 'create_worktree must not ship auto-allowed')
 })
 
+test('defaults: apply_patch ships in the edit family, not auto-allowed', () => {
+  // DSH 0.4 resolves `applyPatch` from `edit` (on by default), so the tool is
+  // registered on a default install. Keep it in the edit family so auto-edit
+  // treats it like write/edit instead of falling through to unclassified: ask.
+  assert.ok(defaultList('editTools').includes('apply_patch'), 'editTools must default to include apply_patch')
+  for (const field of ['shellTools', 'readOnlyTools'] as const) {
+    assert.ok(!defaultList(field).includes('apply_patch'), `apply_patch must not ship in ${field}`)
+  }
+  assert.ok(!defaultList('autoAllowTools').includes('apply_patch'), 'apply_patch must not ship auto-allowed')
+})
+
 test('defaults: file-producing office tools ship edit, office_render ships read-only', () => {
   // office_convert and office_recalculate produce a new output file in the
   // Office kit output store (the model copies it with the shell), so they are

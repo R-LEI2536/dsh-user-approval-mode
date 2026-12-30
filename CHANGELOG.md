@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Smart mode denies a standalone `sleep`.** Under `smart`, a shell command
+  whose whole text is a single standalone `sleep` (`sleep`, `sleep 5`,
+  `sleep 0.5`, `sleep "2"`, with optional surrounding whitespace) is denied
+  at the gate before the sandbox-escalation check and the five-step pipeline,
+  with `{ kind: 'deny', reason: 'Standalone sleep commands are denied. Use
+  job_output to wait for a background job, wait_agent to wait for subagents,
+  or continue with other work.' }` — no `info`, `ApprovalError`, or
+  `APPROVAL_REJECTED`, so the reject policy does not stop the turn. It never
+  prompts, calls the classifier, reads or writes session memory, or enters
+  the danger list, and logs `[dsh-user-approval[smart]] decision=deny
+  detail=single-sleep`. Chains, wrappers (`sudo`, `bash -c`), loops, pipes,
+  redirections, substitutions, and other commands keep the normal flow; a
+  top-level `run_code` program text is not checked, while its `bash`
+  sub-calls enter the same gate. The new volatile `smartDenySleep` setting
+  (default on) adds a settings-page switch 「拒绝单独的 sleep 命令」 /
+  "Block standalone sleep command"; other modes are unchanged.
+  `src/smart-sleep-deny.ts` holds the matcher; `test/smart-sleep-deny.test.ts`
+  and `test/gate-smart-sleep.test.ts` pin the matcher, schema default, gate
+  wiring, ordering, and PTC behaviour. CONTEXT, both READMEs, ADR 0006, the
+  bundled skill, and rebuilt `lib/` are included.
+
+### Changed
+
+- **`apply_patch` is now in the default edit family.** DSH 0.4 resolves
+  `applyPatch` from `edit` (on by default), so a default install registers
+  `apply_patch`. The shipped list had omitted it since 0.11.0, when the tool
+  was off; the tool therefore fell through to `unclassified: ask` and prompted
+  under `auto-edit` while `write` and `edit` were auto-approved. Added to the
+  schema default, `cordis.patch.yml`, and the settings page fallback; the
+  default-list test pins it in `editTools` only. Installs that already save an
+  `editTools` value keep it until the list is edited or reset. Both READMEs and
+  the rebuilt `lib/` are updated.
+
 ## [0.20.1] - 2026-12-27
 
 ### Added

@@ -25,6 +25,12 @@
  * 它与只读 git 层独立，混合链两层都不匹配；规则见 src/read-only-commands.ts
  * 与 docs/adr/0005-read-only-basic-command-layer.md。
  *
+ * smart 单条 sleep 硬拒绝（`smartDenySleep`，默认开）：在 smart 模式的 shell
+ * 分支里、sandbox 提权检查与五步流水线之前，整条命令只有一条独立 `sleep`
+ * 时直接返回 `{ kind: 'deny' }`（不弹审批、不调模型、不读写会话记忆、不带
+ * 结构化拒绝身份）。识别规则见 src/smart-sleep-deny.ts 与
+ * docs/adr/0006-smart-single-sleep-deny.md。
+ *
  * 切换模式（`/approval-mode <mode>`）时联动写入 `sandbox/mode`：
  * request/auto-edit/yolo → 配置默认（默认 workspace-write）；off → 组合默认。
  * 三个旋钮（approval/mode、sandbox/mode、approval/policy）互相独立、last-write-wins。
@@ -39,6 +45,7 @@ import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy';
 import { commandFromArguments, compileSmartDangerPatterns, createSmartSessionMemory, createSmartShellEvaluator, } from './smart-classifier.js';
 import { matchReadOnlyGitCommand } from './read-only-git.js';
 import { matchReadOnlyCommand } from './read-only-commands.js';
+import { isSingleSleepCommand } from './smart-sleep-deny.js';
 import { registerApprovalShellSkill } from './approval-skill.js';
 import { DEFAULT_SMART_CLASSIFIER_PROMPT } from './smart-prompt.js';
 import { runCodeGateAllows, runCodeGateVerdict, runCodeProgramFromArguments, runCodePreview, } from './run-code-gate.js';
@@ -85,7 +92,7 @@ export const Config = Schema.object({
         .default('off')
         .description('The approval mode assigned to new sessions. Each session can still be switched at runtime via the composer chip.'),
     editTools: Schema.array(Schema.string())
-        .default(['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate'])
+        .default(['write', 'edit', 'apply_patch', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate'])
         .description('Tools classified as the "edit" family — file modifications. Auto-approved under auto-edit mode. `create_worktree` ships edit: it creates a new branch and checkout under the session\'s existing write policy, then changes the session directory. `office_convert` and `office_recalculate` ship edit: they produce a new output file in the Office kit output store, which the model copies with the shell.')
         .volatile(),
     shellTools: Schema.array(Schema.string())
@@ -114,6 +121,10 @@ export const Config = Schema.object({
     runCodePureExpressions: Schema.boolean()
         .default(true)
         .description('Allow the widened grammar in a top-level run_code program without prompting, under request/auto-edit and as a fast-allow inside the smart pipeline (after the danger list, before the LLM): call-free pure expressions (arithmetic, comparisons, template assembly, literal-index reads), recognized control flow (if / for / while / switch / try with bodies recursively checked the same way), and a written-down list of pure builtin methods (Object.keys, .map/.slice/.sort, JSON.parse, …) whose callbacks are checked recursively — a gated tools.* call stays gated wherever it hides. Turn it off to restore the strict grammar: only tools.* calls, result variables, and returns of trusted values pass. Mirrors readOnlyGitCommands in shape. See docs/adr/0004-run-code-is-a-transport.md.')
+        .volatile(),
+    smartDenySleep: Schema.boolean()
+        .default(true)
+        .description('In smart mode, deny a shell command that is a single standalone sleep command without an approval prompt, before the sandbox-escalation check and the five-step pipeline. Commands that also do other things, run in a loop, use sudo, or run through another command still follow the normal flow. Turn it off to let a standalone sleep take the normal smart pipeline. See docs/adr/0006-smart-single-sleep-deny.md.')
         .volatile(),
     sandboxDefaults: Schema.dict(Schema.union(['read-only', 'workspace-write', 'danger-full-access']))
         .default({
@@ -253,6 +264,7 @@ export function apply(ctx, config) {
         readOnlyGitCommands: config.readOnlyGitCommands.get(),
         readOnlyCommands: config.readOnlyCommands.get(),
         runCodePureExpressions: config.runCodePureExpressions.get(),
+        smartDenySleep: config.smartDenySleep.get(),
         sandboxDefaults: { ...config.sandboxDefaults.get() },
         askReason: config.askReason.get(),
         smartProvider: config.smartProvider.get(),
@@ -396,7 +408,7 @@ export function apply(ctx, config) {
     // Logger helper for smart-mode decisions. Wrapped in try/catch because a
     // broken logger must never change an approval outcome (mirrors the
     // safety posture of `dsh-auto-approve`'s `logDecision`). The plugin tag
-    // and `ask|allow` vocabulary match the gate's public decision kinds so
+    // and `ask|allow|deny` vocabulary match the gate's public decision kinds so
     // deployers can grep the dsh log for every prompt the smart classifier
     // produced.
     const logSmartDecision = (decision, detail) => {
@@ -600,6 +612,17 @@ export function apply(ctx, config) {
         // ask，分类器与快路径都不会代决 sandbox 升级——即使下游 preset 配成
         // auto-allow。
         if (mode === 'smart' && family === 'shell') {
+            // 单条独立 sleep 的硬拒绝（smartDenySleep，默认开）：排在提权检查与
+            // 五步流水线之前，因此也不会进入危险清单、快路径、会话记忆或 LLM；
+            // 返回普通 deny（不带 info / ApprovalError / APPROVAL_REJECTED），
+            // 不触发拒绝策略停轮。链、包装、循环等形态不命中，继续走下面流程。
+            if (cfg.smartDenySleep !== false && isSingleSleepCommand(commandFromArguments(exec.arguments))) {
+                logSmartDecision('deny', 'detail=single-sleep');
+                return {
+                    kind: 'deny',
+                    reason: 'Standalone sleep commands are denied. Use job_output to wait for a background job, wait_agent to wait for subagents, or continue with other work.',
+                };
+            }
             const escalation = getSandboxEscalation(exec.arguments);
             if (escalation !== undefined) {
                 const effective = currentSandboxFor(sandboxPolicy?.overrideOf(agent.session), compositionDefaultSandbox);

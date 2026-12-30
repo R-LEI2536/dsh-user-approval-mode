@@ -14,6 +14,7 @@ User approval bundle for DeepSeek Harness. One bundle (`dsh-approval-policy-bund
 - **Smart shell classifier**: a five-step pipeline (danger list → read-only git and basic-command fast paths → session memory → LLM classifier → fail-safe) that auto-approves routine shell calls.
 - **Read-only git fast path**: strictly parsed read-only git chains with optional `echo` and `head` links are allowed without prompting in `request`, `auto-edit`, and `smart`.
 - **Read-only basic command fast path**: strictly parsed `pwd` / `ls` / `find` / `wc` / `grep` / `head` chains and `echo` lines are allowed without prompting in `request`, `auto-edit`, and `smart`.
+- **Smart single-sleep denial**: in `smart` mode, a shell command that is only a standalone `sleep` is denied outright without a prompt; chains, wrappers, loops, pipes, and redirections keep the normal flow (`smartDenySleep`, default on).
 - **PTC preset support**: under the `ptc` preset, `run_code` programs are classified by code structure and each `tools.*` sub-call still passes the gate.
 - **Bundled skill**: ships `dsh-approval-shell-style`, which shows the agent which commands are approval-friendly.
 - **Sandbox integration**: switching modes writes the mode's configured sandbox policy.
@@ -43,6 +44,8 @@ The modes are inspired by [Qwen Code](https://github.com/QwenLM/Qwen-Code).
 | `off` | Allow | Allow | Allow | Allow | Disabled; restore default DSH behavior |
 
 ¹ Except a strictly parsed read-only command chain (read-only git commands, `pwd` / `ls` / `find` / `wc` / `grep` / `head`, an `echo "…"` line, or those joined with `&&` `;` `|`), which is allowed without prompting in these three modes — see [Read-only git commands](#read-only-git-commands) and [Read-only basic commands](#read-only-basic-commands).
+
+Under `smart`, a single standalone `sleep` is also denied before the five-step pipeline — see [Smart sleep denial](#smart-sleep-denial).
 
 **The same table holds under the `ptc` agent preset.** That preset lets the model call only `run_code` directly; every other native tool is reachable only as a `tools.*` binding inside the program. The `run_code` call is classified first, then each sub-call passes the gate under its real tool name. Details and limits: [PTC preset](#ptc-preset-run_code).
 
@@ -96,7 +99,7 @@ The mode selector is the chip under the chat input box in DSH Web. It shows the 
 
 ## Settings
 
-Open **Settings → Approval Modes**. The page exposes the tool family lists, the `readOnlyGitCommands`, `readOnlyCommands`, and `runCodePureExpressions` switches, `sandboxDefaults` for each non-`off` mode, the approval prompt template, and the smart-classifier provider/model/effort pickers. Editable fields are **live** — they apply on the next tool call, with no restart — and **Reset** removes the user override.
+Open **Settings → Approval Modes**. The page exposes the tool family lists, the `readOnlyGitCommands`, `readOnlyCommands`, `runCodePureExpressions`, and `smartDenySleep` switches, `sandboxDefaults` for each non-`off` mode, the approval prompt template, and the smart-classifier provider/model/effort pickers. Editable fields are **live** — they apply on the next tool call, with no restart — and **Reset** removes the user override.
 
 The reject policy component is configured from the **Reject policy** row on the **Plugins** page (the row's Configure control opens its card) or live from the **Reject policy** composer chip. Its settings namespace is `reject-policy` and its Plugins row config key is `dsh-approval-policy-bundle#reject-policy`.
 
@@ -154,7 +157,7 @@ The schema defaults live in `packages/dsh-user-approval-mode/src/index.ts`; the 
 
 | Family | Default tools | Behavior |
 |--------|---------------|----------|
-| **Edit** | `write`, `edit`, `str_replace_editor`, `update_goal`, `create_worktree`, `office_convert`, `office_recalculate` | File modifications; auto-approved under `auto-edit` |
+| **Edit** | `write`, `edit`, `apply_patch`, `str_replace_editor`, `update_goal`, `create_worktree`, `office_convert`, `office_recalculate` | File modifications; auto-approved under `auto-edit` |
 | **Shell** | `bash`, `pwsh`, `tool:bash`, `tool:pwsh` | Command execution; prompts unless the fast path allows it |
 | **Read-only** | `read`, `glob`, `grep`, `read_image`, `list_directory`, `todo_write`, `list_subagent_models`, `schedule_list`, `schedule_view`, `working_directory`, `list_agents`, `job_list`, `get_goal`, `office_render` | Always allowed |
 | **Auto-allow** | `ask_user_question`, `exit_plan_mode`, `job_output`, `skill`, `subagent`, `subagent_fork`, `present`, `wait_agent`, `send_message`, `job_kill`, `team_task_create`, `team_task_get`, `team_task_list`, `team_task_update`, `run_code`, plus all 17 `mnemon_*` tools | Always bypass approval; checked before families |
@@ -164,7 +167,7 @@ The schema defaults live in `packages/dsh-user-approval-mode/src/index.ts`; the 
 
 All 17 `mnemon_*` tools from `dsh-mnemon` ship auto-allowed; tool names a host does not register are never matched.
 
-`apply_patch` is not in the default edit list. DSH 0.3 registers it by default when `edit` is enabled; add `apply_patch` to `editTools`, otherwise it falls through to `unclassified: ask`.
+`apply_patch` is in the default edit list. DSH 0.4 resolves `applyPatch` from `edit` (on by default), so it is registered alongside `write` and `edit`. Older hosts, or a host with `applyPatch: false`, never register it, and the name is inert there.
 
 The four lists are pinned by `packages/dsh-user-approval-mode/test/tool-family-defaults.test.ts`.
 
@@ -181,6 +184,7 @@ The four lists are pinned by `packages/dsh-user-approval-mode/test/tool-family-d
 | `readOnlyGitCommands` | boolean | `true` | Allow strictly parsed read-only command chains (see [Read-only git commands](#read-only-git-commands)) |
 | `readOnlyCommands` | boolean | `true` | Allow strictly parsed read-only basic-command chains (see [Read-only basic commands](#read-only-basic-commands)) |
 | `runCodePureExpressions` | boolean | `true` | Allow the widened top-level `run_code` grammar; `false` restores the strict grammar (see [PTC preset](#ptc-preset-run_code)) |
+| `smartDenySleep` | boolean | `true` | Deny a shell call that is a single standalone `sleep` under `smart` mode without a prompt; `false` sends it back through the normal smart pipeline (see [Smart sleep denial](#smart-sleep-denial)) |
 | `sandboxDefaults` | object | all non-`off` modes `workspace-write` | Sandbox policy written when switching into each mode; `off` restores the composition default |
 | `askReason` | string | `[{family}] Tool: {tool} \| Mode: {mode}` | Approval dialog template. Placeholders: `{tool}`, `{mode}`, `{family}` |
 | `smartProvider` | string \| null | `null` | Classifier LLM provider; `null` inherits the host default model |
@@ -235,6 +239,12 @@ A shell command is exempt only when every link is a strictly parsed `pwd`, `ls`,
 - **Quotes**: arguments are tokenized with shell quoting rules (single/double quotes group and are removed, adjacent fragments concatenate); an unclosed quote asks. `$`, backticks, and backslashes are rejected for the whole text.
 - **Switch**: turn `readOnlyCommands` off to restore "shell always asks" under `request` and `auto-edit` (and remove the shortcut from `smart`). Allowed calls log `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`.
 - **Boundaries**: the same conservative ceilings as the git layer apply — `find . -name "a;b"` asks because splitting is not quote-aware, and `find . -printf "%p\n"` asks because backslashes are rejected. See [ADR 0005](docs/adr/0005-read-only-basic-command-layer.md).
+
+### Smart sleep denial
+
+Under `smart` mode, before the five-step pipeline, the gate denies a shell call whose whole command is a single standalone `sleep` (`smartDenySleep`, default on). The matching forms are `sleep`, `sleep 5`, `sleep 0.5`, `sleep "2"`, and the same forms with surrounding whitespace. The denial is `{ kind: 'deny', reason: 'Standalone sleep commands are denied. Use job_output to wait for a background job, wait_agent to wait for subagents, or continue with other work.' }` — with no `info`, `ApprovalError`, or `APPROVAL_REJECTED`, so the reject policy does not stop the turn. It does not prompt, call the classifier, read or write session memory, or enter the danger list, and it logs `[dsh-user-approval[smart]] decision=deny detail=single-sleep`.
+
+Only a standalone `sleep` is denied. Commands that also do other things (`sleep 5 && echo done`), wrappers (`sudo sleep 5`, `bash -c "sleep 5"`), loops, pipes, redirections, substitutions, and other commands keep the normal smart flow. A top-level `run_code` program text is not checked; its `bash` sub-calls still enter the same gate. Other modes are unchanged: `request` and `auto-edit` still ask, and `yolo` and `off` still allow. Turn `smartDenySleep` off to let a standalone sleep take the normal smart pipeline. See [ADR 0006](docs/adr/0006-smart-single-sleep-deny.md).
 
 ## Reject Policy
 

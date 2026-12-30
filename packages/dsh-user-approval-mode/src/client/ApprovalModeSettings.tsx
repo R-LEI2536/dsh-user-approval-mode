@@ -1,5 +1,5 @@
 /**
- * ApprovalModeSettings: the settings.section page for editing the eleven
+ * ApprovalModeSettings: the settings.section page for editing the twelve
  * user-facing Config fields. Bound to the plugin entry's volatile Config via
  * the injected configuration form; reads via `form.getSnapshot()`, writes via
  * `form.set()` (merge into the profile user layer) or `form.unset(field)`
@@ -51,7 +51,7 @@ export type ApprovalModeSettingsProps =
 
 const FALLBACK: Required<Config> = {
   default: 'off',
-  editTools: ['write', 'edit', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate'],
+  editTools: ['write', 'edit', 'apply_patch', 'str_replace_editor', 'update_goal', 'create_worktree', 'office_convert', 'office_recalculate'],
   shellTools: ['bash', 'pwsh', 'tool:bash', 'tool:pwsh'],
   readOnlyTools: ['read', 'glob', 'grep', 'read_image', 'list_directory', 'todo_write', 'list_subagent_models', 'schedule_list', 'schedule_view', 'working_directory', 'list_agents', 'job_list', 'get_goal', 'office_render'],
   autoAllowTools: ['ask_user_question', 'exit_plan_mode', 'job_output', 'skill', 'subagent', 'subagent_fork', 'present', 'wait_agent', 'send_message', 'job_kill', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'run_code', 'mnemon_document_create', 'mnemon_document_manage', 'mnemon_document_search', 'mnemon_forget', 'mnemon_link', 'mnemon_memory_bodies', 'mnemon_memory_body_create', 'mnemon_memory_body_merge', 'mnemon_memory_body_update', 'mnemon_recall', 'mnemon_related', 'mnemon_remember', 'mnemon_runtime_memory', 'mnemon_status', 'mnemon_subagent_result', 'mnemon_view_action', 'mnemon_view_route'],
@@ -59,6 +59,7 @@ const FALLBACK: Required<Config> = {
   readOnlyGitCommands: true,
   readOnlyCommands: true,
   runCodePureExpressions: true,
+  smartDenySleep: true,
   sandboxDefaults: { request: 'workspace-write', 'auto-edit': 'workspace-write', smart: 'workspace-write', yolo: 'workspace-write' },
   askReason: '[{family}] Tool: {tool} | Mode: {mode}',
   smartProvider: null,
@@ -85,6 +86,7 @@ function readValue(snapshotValue: Config | undefined): Required<Config> {
     readOnlyGitCommands: c.readOnlyGitCommands ?? FALLBACK.readOnlyGitCommands,
     readOnlyCommands: c.readOnlyCommands ?? FALLBACK.readOnlyCommands,
     runCodePureExpressions: c.runCodePureExpressions ?? FALLBACK.runCodePureExpressions,
+    smartDenySleep: c.smartDenySleep ?? FALLBACK.smartDenySleep,
     sandboxDefaults: c.sandboxDefaults ?? FALLBACK.sandboxDefaults,
     askReason: c.askReason ?? FALLBACK.askReason,
     smartProvider: c.smartProvider ?? FALLBACK.smartProvider,
@@ -507,6 +509,21 @@ export function ApprovalModeSettings({ form, directory, t }: ApprovalModeSetting
               disabled={busy.has('runCodePureExpressions')}
               label={t('field.runCodePureExpressions')}
               onChange={(next) => { void commitField('runCodePureExpressions', next) }}
+            />
+          </FieldShell>
+
+          <FieldShell
+            label={t('field.smartDenySleep')}
+            descKey="desc.smartDenySleep"
+            t={t}
+            onReset={() => { reset('smartDenySleep') }}
+            resetLabel={t('reset.label')}
+          >
+            <Switch
+              checked={value.smartDenySleep}
+              disabled={busy.has('smartDenySleep')}
+              label={t('field.smartDenySleep')}
+              onChange={(next) => { void commitField('smartDenySleep', next) }}
             />
           </FieldShell>
         </div>

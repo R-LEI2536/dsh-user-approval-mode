@@ -78,6 +78,8 @@ git -C /path/to/repo status --short
 
 `git add`, `git commit` (including heredocs), `git switch` / `checkout`, `git merge` / `rebase` / `reset`, `git push` / `fetch` / `pull` / `ls-remote`, `git apply`, `git check-ignore`, `git diff > file`, `node` / `pnpm` / `npm` / `python` scripts, and `cat` all prompt. Plain `pwd` / `ls` / `find` / `wc` / `grep` / `head` segments may pass the basic fast path when they follow section 3's grammar. This is the gate working as designed: do not decompose a write into odd forms, pipe around it, or reach for `sandbox_permissions` just to avoid a prompt.
 
+In `smart` mode, a shell command that is a single standalone `sleep` is denied outright without a prompt (`smartDenySleep`, default on) and returns "Standalone sleep commands are denied. Use job_output to wait for a background job, wait_agent to wait for subagents, or continue with other work." Do not wrap it in a chain, a wrapper, a loop, or quotes to try to get around the denial — use `job_output` or `wait_agent` instead.
+
 ## 6. After a rejection
 
 - Do not retry the same command, and do not rerun the same work under another form.
@@ -105,10 +107,11 @@ In a session on the `ptc` agent preset the model can call only `run_code`; the o
 - Any quotes inside a git or head segment? Any redirection, `$`, backtick, or parentheses anywhere?
 - Is every pipe consumer allowed by the same layer? `head` is allowed inside a git chain and in basic-only chains; a cross-layer pipe such as `git status | grep` asks; `cat`, `sed`, and `awk` ask.
 - Any `cd`, `sudo`, `env`, `sh -c`, `-c`, or `--git-dir` in the command?
+- In `smart` mode, is a wait written as a single `sleep`? That is denied outright — use `job_output` or `wait_agent`, and do not route around the denial with a chain, wrapper, loop, or quotes.
 - Are writes and network calls expected to prompt, rather than something to work around?
 
 ## Maintenance
 
-The behaviour sources are this plugin's `src/read-only-git.ts` and `src/read-only-commands.ts`; their rationale and accepted boundaries are in `docs/adr/0003-read-only-command-fast-path.md` and `docs/adr/0005-read-only-basic-command-layer.md`. PTC-preset behaviour and its limits are in `docs/adr/0004-run-code-is-a-transport.md`. Keep this skill in sync when either parser changes. An approved chain is logged as `[dsh-user-approval[read-only-git]] decision=allow detail=<label>` or `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`.
+The behaviour sources are this plugin's `src/read-only-git.ts` and `src/read-only-commands.ts`; their rationale and accepted boundaries are in `docs/adr/0003-read-only-command-fast-path.md` and `docs/adr/0005-read-only-basic-command-layer.md`. PTC-preset behaviour and its limits are in `docs/adr/0004-run-code-is-a-transport.md`. The smart-mode single-sleep hard denial is `src/smart-sleep-deny.ts` (`docs/adr/0006-smart-single-sleep-deny.md`). Keep this skill in sync when either parser or the sleep matcher changes. An approved chain is logged as `[dsh-user-approval[read-only-git]] decision=allow detail=<label>` or `[dsh-user-approval[read-only-commands]] decision=allow detail=<label>`.
 
 `description` is the only trigger surface. The session catalog renders `- \`name\`: description` and nothing else: whitespace is collapsed, and the text is truncated with `...` past `catalogDescriptionMaxLength` (500 characters by default in `tool-skill`). `whenToUse` is stored and shown in the UI, but it never reaches the model's decision, so a cue that lives only there is a cue that never fires. Keep the situation that should make an agent load this skill in the first clause of `description`, and keep the whole line under 500 characters.

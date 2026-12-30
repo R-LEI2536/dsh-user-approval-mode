@@ -29,8 +29,8 @@ window.__ModuleLoader__.load({
 			return APPROVAL_MODES.includes(mode) ? mode : null;
 		}
 		//#endregion
-		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/.agents/worktrees/danger-command-approval/packages/dsh-user-approval-mode/src/client/ApprovalModeChip.module.css.mjs
-		const css$1 = ".v4Sx5G_container{align-items:center;min-width:0;max-width:100%;display:inline-flex}.v4Sx5G_container>*{min-width:0}.v4Sx5G_trigger{min-width:0;max-width:100%;height:28px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l1);cursor:pointer;background:0 0;border-radius:999px;align-items:center;gap:6px;padding:0 8px 0 12px;font-size:13px;font-weight:500;line-height:20px;transition:all .15s;display:inline-flex}.v4Sx5G_trigger:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-interactive-bg-hover)}.v4Sx5G_trigger:disabled{opacity:.5;cursor:not-allowed}.v4Sx5G_label,.v4Sx5G_mode{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.v4Sx5G_label{font-weight:500}.v4Sx5G_mode{color:var(--dsw-alias-brand-primary);font-weight:600}.v4Sx5G_chevron{width:14px;height:14px;color:var(--dsw-alias-label-caption);flex:none;transition:transform .12s;display:inline-flex}.v4Sx5G_chevronOpen{transform:rotate(180deg)}@container (width<=460px){.v4Sx5G_trigger .v4Sx5G_label{display:none}}";
+		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/.agents/worktrees/smart-sleep-deny/packages/dsh-user-approval-mode/src/client/ApprovalModeChip.module.css.mjs
+		const css$1 = ".qSWMeG_container{align-items:center;min-width:0;max-width:100%;display:inline-flex}.qSWMeG_container>*{min-width:0}.qSWMeG_trigger{min-width:0;max-width:100%;height:28px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l1);cursor:pointer;background:0 0;border-radius:999px;align-items:center;gap:6px;padding:0 8px 0 12px;font-size:13px;font-weight:500;line-height:20px;transition:all .15s;display:inline-flex}.qSWMeG_trigger:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-interactive-bg-hover)}.qSWMeG_trigger:disabled{opacity:.5;cursor:not-allowed}.qSWMeG_label,.qSWMeG_mode{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.qSWMeG_label{font-weight:500}.qSWMeG_mode{color:var(--dsw-alias-brand-primary);font-weight:600}.qSWMeG_chevron{width:14px;height:14px;color:var(--dsw-alias-label-caption);flex:none;transition:transform .12s;display:inline-flex}.qSWMeG_chevronOpen{transform:rotate(180deg)}@container (width<=460px){.qSWMeG_trigger .qSWMeG_label{display:none}}";
 		const tagId$1 = "dsh-user-approval-mode/ApprovalModeChip.module.css";
 		if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId$1) + "]") === null) {
 			const tag = document.createElement("style");
@@ -40,12 +40,12 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var ApprovalModeChip_module_css_default = {
-			"chevron": "v4Sx5G_chevron",
-			"chevronOpen": "v4Sx5G_chevronOpen",
-			"container": "v4Sx5G_container",
-			"label": "v4Sx5G_label",
-			"mode": "v4Sx5G_mode",
-			"trigger": "v4Sx5G_trigger"
+			"chevron": "qSWMeG_chevron",
+			"chevronOpen": "qSWMeG_chevronOpen",
+			"container": "qSWMeG_container",
+			"label": "qSWMeG_label",
+			"mode": "qSWMeG_mode",
+			"trigger": "qSWMeG_trigger"
 		};
 		//#endregion
 		//#region src/client/ApprovalModeChip.tsx
@@ -170,8 +170,8 @@ window.__ModuleLoader__.load({
 			return a.length === b.length && a.every((entry, index) => entry === b[index]);
 		}
 		//#endregion
-		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/.agents/worktrees/danger-command-approval/packages/dsh-user-approval-mode/src/client/ApprovalModeSettings.module.css.mjs
-		const css = ".fltjxa_section{max-width:720px;color:var(--dsw-alias-label-primary);flex-direction:column;gap:12px;display:flex}.fltjxa_title{color:var(--dsw-alias-label-primary);margin:0;font-size:16px;font-weight:500;line-height:24px}.fltjxa_intro{color:var(--dsw-alias-label-tertiary);margin:0;font-size:14px;line-height:22px}.fltjxa_subSection{flex-direction:column;margin-top:16px;display:flex}.fltjxa_subSection:first-of-type{margin-top:4px}.fltjxa_subSectionHeader{color:var(--dsw-alias-label-primary);margin:0 0 8px;font-size:14px;font-weight:500;line-height:20px}.fltjxa_subSectionBody{border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);border-radius:10px;padding:0 16px}.fltjxa_field{border-top:1px solid var(--dsw-alias-border-l2);flex-direction:column;gap:6px;padding:12px 0;display:flex}.fltjxa_subSectionBody>.fltjxa_field:first-of-type{border-top:none}.fltjxa_head{align-items:center;gap:8px;display:flex}.fltjxa_label{min-width:0;color:var(--dsw-alias-label-primary);flex:1;font-size:13px;font-weight:500;line-height:1.5}.fltjxa_reset{font:inherit;color:var(--dsw-alias-label-secondary);cursor:pointer;background:0 0;border:none;flex:none;padding:0;font-size:12px;line-height:1.5}.fltjxa_reset:hover:not(:disabled){color:var(--dsw-alias-label-primary)}.fltjxa_reset:disabled{cursor:default;opacity:.4}.fltjxa_control{display:flex}.fltjxa_listInput{box-sizing:border-box;field-sizing:content;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);width:100%;min-height:34px;max-height:134px;color:var(--dsw-alias-label-primary);font:inherit;overflow-wrap:break-word;resize:none;border-radius:8px;padding:6px 12px;font-size:13px;line-height:20px;overflow-y:auto}.fltjxa_listInput::placeholder{color:var(--dsw-alias-label-dimmed)}.fltjxa_listInput:focus{border-color:var(--dsw-alias-brand-primary);outline:none}.fltjxa_hint{color:var(--dsw-alias-label-tertiary);margin:0;font-size:12px;line-height:1.5}.fltjxa_dropdownTrigger{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);min-width:200px;max-width:240px;height:32px;color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;border-radius:8px;justify-content:space-between;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:1.5;display:inline-flex}.fltjxa_dropdownTrigger:hover{border-color:var(--dsw-alias-border-l3)}.fltjxa_dropdownChevron{color:var(--dsw-alias-label-tertiary);flex:none;transition:transform .15s}.fltjxa_open .fltjxa_dropdownChevron{transform:rotate(180deg)}.fltjxa_dropdownValue{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.fltjxa_dropdownTrigger:disabled{cursor:default;opacity:.55}.fltjxa_dropdownTrigger:disabled:hover{border-color:var(--dsw-alias-border-l2)}.fltjxa_catalogStatus{color:var(--dsw-alias-label-tertiary);margin:12px 0 0;font-size:12px;line-height:1.5}.fltjxa_retry{font:inherit;color:var(--dsw-alias-brand-primary);cursor:pointer;background:0 0;border:none;margin-left:6px;padding:0;font-size:12px;text-decoration:underline}.fltjxa_retry:hover{color:var(--dsw-alias-label-primary)}.fltjxa_textarea{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);width:100%;min-height:88px;color:var(--dsw-alias-label-primary);font:inherit;resize:vertical;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.5}.fltjxa_textarea:focus{border-color:var(--dsw-alias-brand-primary);outline:none}.fltjxa_saveError{color:var(--dsw-alias-state-error-primary);margin:0;font-size:12px;line-height:18px}";
+		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/.agents/worktrees/smart-sleep-deny/packages/dsh-user-approval-mode/src/client/ApprovalModeSettings.module.css.mjs
+		const css = ".Lh3P1q_section{max-width:720px;color:var(--dsw-alias-label-primary);flex-direction:column;gap:12px;display:flex}.Lh3P1q_title{color:var(--dsw-alias-label-primary);margin:0;font-size:16px;font-weight:500;line-height:24px}.Lh3P1q_intro{color:var(--dsw-alias-label-tertiary);margin:0;font-size:14px;line-height:22px}.Lh3P1q_subSection{flex-direction:column;margin-top:16px;display:flex}.Lh3P1q_subSection:first-of-type{margin-top:4px}.Lh3P1q_subSectionHeader{color:var(--dsw-alias-label-primary);margin:0 0 8px;font-size:14px;font-weight:500;line-height:20px}.Lh3P1q_subSectionBody{border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);border-radius:10px;padding:0 16px}.Lh3P1q_field{border-top:1px solid var(--dsw-alias-border-l2);flex-direction:column;gap:6px;padding:12px 0;display:flex}.Lh3P1q_subSectionBody>.Lh3P1q_field:first-of-type{border-top:none}.Lh3P1q_head{align-items:center;gap:8px;display:flex}.Lh3P1q_label{min-width:0;color:var(--dsw-alias-label-primary);flex:1;font-size:13px;font-weight:500;line-height:1.5}.Lh3P1q_reset{font:inherit;color:var(--dsw-alias-label-secondary);cursor:pointer;background:0 0;border:none;flex:none;padding:0;font-size:12px;line-height:1.5}.Lh3P1q_reset:hover:not(:disabled){color:var(--dsw-alias-label-primary)}.Lh3P1q_reset:disabled{cursor:default;opacity:.4}.Lh3P1q_control{display:flex}.Lh3P1q_listInput{box-sizing:border-box;field-sizing:content;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);width:100%;min-height:34px;max-height:134px;color:var(--dsw-alias-label-primary);font:inherit;overflow-wrap:break-word;resize:none;border-radius:8px;padding:6px 12px;font-size:13px;line-height:20px;overflow-y:auto}.Lh3P1q_listInput::placeholder{color:var(--dsw-alias-label-dimmed)}.Lh3P1q_listInput:focus{border-color:var(--dsw-alias-brand-primary);outline:none}.Lh3P1q_hint{color:var(--dsw-alias-label-tertiary);margin:0;font-size:12px;line-height:1.5}.Lh3P1q_dropdownTrigger{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);min-width:200px;max-width:240px;height:32px;color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;border-radius:8px;justify-content:space-between;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:1.5;display:inline-flex}.Lh3P1q_dropdownTrigger:hover{border-color:var(--dsw-alias-border-l3)}.Lh3P1q_dropdownChevron{color:var(--dsw-alias-label-tertiary);flex:none;transition:transform .15s}.Lh3P1q_open .Lh3P1q_dropdownChevron{transform:rotate(180deg)}.Lh3P1q_dropdownValue{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.Lh3P1q_dropdownTrigger:disabled{cursor:default;opacity:.55}.Lh3P1q_dropdownTrigger:disabled:hover{border-color:var(--dsw-alias-border-l2)}.Lh3P1q_catalogStatus{color:var(--dsw-alias-label-tertiary);margin:12px 0 0;font-size:12px;line-height:1.5}.Lh3P1q_retry{font:inherit;color:var(--dsw-alias-brand-primary);cursor:pointer;background:0 0;border:none;margin-left:6px;padding:0;font-size:12px;text-decoration:underline}.Lh3P1q_retry:hover{color:var(--dsw-alias-label-primary)}.Lh3P1q_textarea{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);width:100%;min-height:88px;color:var(--dsw-alias-label-primary);font:inherit;resize:vertical;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.5}.Lh3P1q_textarea:focus{border-color:var(--dsw-alias-brand-primary);outline:none}.Lh3P1q_saveError{color:var(--dsw-alias-state-error-primary);margin:0;font-size:12px;line-height:18px}";
 		const tagId = "dsh-user-approval-mode/ApprovalModeSettings.module.css";
 		if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId) + "]") === null) {
 			const tag = document.createElement("style");
@@ -181,32 +181,32 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var ApprovalModeSettings_module_css_default = {
-			"catalogStatus": "fltjxa_catalogStatus",
-			"control": "fltjxa_control",
-			"dropdownChevron": "fltjxa_dropdownChevron",
-			"dropdownTrigger": "fltjxa_dropdownTrigger",
-			"dropdownValue": "fltjxa_dropdownValue",
-			"field": "fltjxa_field",
-			"head": "fltjxa_head",
-			"hint": "fltjxa_hint",
-			"intro": "fltjxa_intro",
-			"label": "fltjxa_label",
-			"listInput": "fltjxa_listInput",
-			"open": "fltjxa_open",
-			"reset": "fltjxa_reset",
-			"retry": "fltjxa_retry",
-			"saveError": "fltjxa_saveError",
-			"section": "fltjxa_section",
-			"subSection": "fltjxa_subSection",
-			"subSectionBody": "fltjxa_subSectionBody",
-			"subSectionHeader": "fltjxa_subSectionHeader",
-			"textarea": "fltjxa_textarea",
-			"title": "fltjxa_title"
+			"catalogStatus": "Lh3P1q_catalogStatus",
+			"control": "Lh3P1q_control",
+			"dropdownChevron": "Lh3P1q_dropdownChevron",
+			"dropdownTrigger": "Lh3P1q_dropdownTrigger",
+			"dropdownValue": "Lh3P1q_dropdownValue",
+			"field": "Lh3P1q_field",
+			"head": "Lh3P1q_head",
+			"hint": "Lh3P1q_hint",
+			"intro": "Lh3P1q_intro",
+			"label": "Lh3P1q_label",
+			"listInput": "Lh3P1q_listInput",
+			"open": "Lh3P1q_open",
+			"reset": "Lh3P1q_reset",
+			"retry": "Lh3P1q_retry",
+			"saveError": "Lh3P1q_saveError",
+			"section": "Lh3P1q_section",
+			"subSection": "Lh3P1q_subSection",
+			"subSectionBody": "Lh3P1q_subSectionBody",
+			"subSectionHeader": "Lh3P1q_subSectionHeader",
+			"textarea": "Lh3P1q_textarea",
+			"title": "Lh3P1q_title"
 		};
 		//#endregion
 		//#region src/client/ApprovalModeSettings.tsx
 		/**
-		* ApprovalModeSettings: the settings.section page for editing the eleven
+		* ApprovalModeSettings: the settings.section page for editing the twelve
 		* user-facing Config fields. Bound to the plugin entry's volatile Config via
 		* the injected configuration form; reads via `form.getSnapshot()`, writes via
 		* `form.set()` (merge into the profile user layer) or `form.unset(field)`
@@ -230,6 +230,7 @@ window.__ModuleLoader__.load({
 			editTools: [
 				"write",
 				"edit",
+				"apply_patch",
 				"str_replace_editor",
 				"update_goal",
 				"create_worktree",
@@ -296,6 +297,7 @@ window.__ModuleLoader__.load({
 			readOnlyGitCommands: true,
 			readOnlyCommands: true,
 			runCodePureExpressions: true,
+			smartDenySleep: true,
 			sandboxDefaults: {
 				request: "workspace-write",
 				"auto-edit": "workspace-write",
@@ -326,6 +328,7 @@ window.__ModuleLoader__.load({
 				readOnlyGitCommands: c.readOnlyGitCommands ?? FALLBACK.readOnlyGitCommands,
 				readOnlyCommands: c.readOnlyCommands ?? FALLBACK.readOnlyCommands,
 				runCodePureExpressions: c.runCodePureExpressions ?? FALLBACK.runCodePureExpressions,
+				smartDenySleep: c.smartDenySleep ?? FALLBACK.smartDenySleep,
 				sandboxDefaults: c.sandboxDefaults ?? FALLBACK.sandboxDefaults,
 				askReason: c.askReason ?? FALLBACK.askReason,
 				smartProvider: c.smartProvider ?? FALLBACK.smartProvider,
@@ -724,6 +727,23 @@ window.__ModuleLoader__.load({
 											commitField("runCodePureExpressions", next);
 										}
 									})
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)(FieldShell, {
+									label: t("field.smartDenySleep"),
+									descKey: "desc.smartDenySleep",
+									t,
+									onReset: () => {
+										reset("smartDenySleep");
+									},
+									resetLabel: t("reset.label"),
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Switch, {
+										checked: value.smartDenySleep,
+										disabled: busy.has("smartDenySleep"),
+										label: t("field.smartDenySleep"),
+										onChange: (next) => {
+											commitField("smartDenySleep", next);
+										}
+									})
 								})
 							]
 						})]
@@ -1088,6 +1108,7 @@ window.__ModuleLoader__.load({
 			"field.readOnlyGitCommands": "Read-only git commands",
 			"field.readOnlyCommands": "Read-only basic commands",
 			"field.runCodePureExpressions": "run_code pure expressions",
+			"field.smartDenySleep": "Block standalone sleep command",
 			"field.sandboxRequest": "Request mode sandbox",
 			"field.sandboxAutoEdit": "Auto-edit mode sandbox",
 			"field.smartSandbox": "Smart mode sandbox",
@@ -1103,6 +1124,7 @@ window.__ModuleLoader__.load({
 			"desc.readOnlyGitCommands": "When on, git commands that inspect the repository (such as git status, git log, and git diff) run without approval, including several joined in a row or piped into head. Commands that change the repository or write files still need approval.",
 			"desc.readOnlyCommands": "Under request, auto-edit, and smart, strictly parsed read-only commands run without approval; commands that write, execute, or use the network, and chains with redirection, substitution, or other commands still need approval.",
 			"desc.runCodePureExpressions": "When on, code in run_code that does not call tools (computing, loops, text handling, and so on) runs without a separate approval; each tool call is still approved on its own, and that code cannot read or write files or use the network by itself. When off, only direct tool calls, receiving their results, and simple return values are allowed.",
+			"desc.smartDenySleep": "In smart mode, deny a shell command that is a single standalone sleep command without an approval prompt. Commands that also do other things, run in a loop, use sudo, or run through another command still follow the normal flow.",
 			"desc.sandbox": "Sandbox policy the plugin writes when switching into each mode. The \"off\" mode restores the composition default instead.",
 			"desc.askReason": "Template shown in the approval dialog. Placeholders: {tool} (tool name), {mode} (current approval mode), {family} (edit | shell | readonly | other). The default is bilingual: a zh UI shows the zh variant via the host displayReason channel while logs keep the English text; a custom template displays verbatim, except a dangerous-command prompt, which adds a localized warning prefix and drops the matched pattern. For a PTC program's inner tool calls the plugin appends a short argument summary, because the host dialog cannot show those arguments.",
 			"desc.smartProvider": "LLM provider for the smart-mode shell classifier, chosen from the models this host currently advertises. \"Inherit host default\" leaves the classifier on the host default-model selection.",
@@ -1138,6 +1160,7 @@ window.__ModuleLoader__.load({
 			"field.readOnlyGitCommands": "只读 git 命令",
 			"field.readOnlyCommands": "只读基础命令",
 			"field.runCodePureExpressions": "run_code 纯表达式",
+			"field.smartDenySleep": "拒绝单独的 sleep 命令",
 			"field.sandboxRequest": "Request 模式的 sandbox",
 			"field.sandboxAutoEdit": "Auto-edit 模式的 sandbox",
 			"field.smartSandbox": "Smart 模式的 sandbox",
@@ -1153,6 +1176,7 @@ window.__ModuleLoader__.load({
 			"desc.readOnlyGitCommands": "开启后，查看仓库的 git 命令（如 git status、git log、git diff）直接放行，连续执行多条或接 head 查看前几行也算；会修改仓库或写文件的命令仍要审批。",
 			"desc.readOnlyCommands": "在 request / auto-edit / smart 模式下，严格解析后的只读命令直接放行；会写入、执行或联网的命令，以及带有重定向、命令替换或混入其他命令的链仍要审批。",
 			"desc.runCodePureExpressions": "开启后，run_code 里不调用工具的代码（如计算、循环、文本处理）可以直接运行，不用单独审批；代码里每次调用工具仍会逐个审批，这类代码本身不能读写文件或联网。关闭后只允许直接调用工具、接收结果并返回简单值。",
+			"desc.smartDenySleep": "智能模式下，整条命令只有一条 sleep 命令时直接拒绝，不弹审批；和其它命令连用、循环、使用 sudo 或通过其他命令包装执行时，仍走原有流程。",
 			"desc.sandbox": "切到每个模式时插件联动写入的 sandbox 策略。off 模式则恢复为组合默认 sandbox。",
 			"desc.askReason": "审批弹窗里显示的文案模板。占位符：{tool}（工具名）、{mode}（当前审批模式）、{family}（edit | shell | readonly | other）。默认模板自带双语：中文 UI 经宿主 displayReason 通道显示中文版，日志仍记英文；自定义模板单语原样显示，但危险命令弹窗例外：会按界面语言加危险前缀，并去掉命中的规则。PTC 程序内的工具子调用会额外追加一段参数摘要，因为宿主弹窗无法显示这些参数。",
 			"desc.smartProvider": "smart 模式 shell 分类器使用的 LLM provider，从宿主当前公布的模型目录里选。选「继承宿主默认」则跟随宿主默认模型。",
