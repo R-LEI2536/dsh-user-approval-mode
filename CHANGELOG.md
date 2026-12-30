@@ -42,6 +42,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `editTools` value keep it until the list is edited or reset. Both READMEs and
   the rebuilt `lib/` are updated.
 
+- **`pwd` joins read-only git chains.** A chain that combines a read-only
+  git command with `pwd` (`git status && pwd`, `pwd && git log`,
+  `git status && pwd -P`) now follows `readOnlyGitCommands` and logs
+  `[read-only-git]` with labels such as `status + pwd`. A pwd-only chain
+  (`pwd`, `pwd && ls`, `pwd && head`) stays with the basic layer and
+  `readOnlyCommands`. Quoted `pwd` arguments in a git chain
+  (`git status && pwd "x"`), `/bin/pwd`, redirection, and wrappers still ask.
+  The settings text, ADRs, READMEs, CONTEXT, bundled shell-style skill, and
+  tests were updated; `lib/` is rebuilt.
+
 ## [0.20.1] - 2026-12-27
 
 ### Added

@@ -2,12 +2,12 @@
  * Read-only command fast-path.
  *
  * One deterministic question: is this shell command text a CHAIN of git
- * invocations (plus harmless `echo` and `head` links), where every link is a
- * strictly-parsed invocation that cannot write to disk, execute another
- * program, or reach the network, and any `head` link is backed by at least
- * one git link? A hit lets the gate skip approval in the modes that otherwise
- * always prompt for the shell family (`request` / `auto-edit`), and lets the
- * smart-mode evaluator skip its LLM call.
+ * invocations (plus harmless `echo`, `head`, and `pwd` links), where every
+ * link is a strictly-parsed invocation that cannot write to disk, execute
+ * another program, or reach the network, and any `head` or `pwd` link is
+ * backed by at least one git link? A hit lets the gate skip approval in the
+ * modes that otherwise always prompt for the shell family (`request` /
+ * `auto-edit`), and lets the smart-mode evaluator skip its LLM call.
  *
  * Why a strict parse and not a regex (contrast `smart-danger-patterns.ts`):
  * the danger list is a BLOCKLIST — a pattern written too loosely only costs
@@ -35,23 +35,24 @@
  *   3. `echo` is the single stdout-only command in the table: a segment
  *      whose first token is exactly `echo` matches whatever its arguments
  *      are, because redirection (rule 1) is its only way to write anything.
- *   4. `head` is accepted as a link too. It has no option that writes a file,
- *      executes a program, or reaches the network, and its arguments are
- *      plain whitespace-split tokens. A chain containing `head` must also
- *      contain at least one `git` link; a head-only chain stays with the
- *      basic layer (`read-only-commands.ts`) so that layer's switch and log
- *      tag keep owning it.
+ *   4. `head` and `pwd` are accepted as links too. Neither has an option that
+ *      writes a file, executes a program, or reaches the network, and their
+ *      arguments are plain whitespace-split tokens. A chain containing `head`
+ *      or `pwd` must also contain at least one `git` link; a head-only or
+ *      pwd-only chain stays with the basic layer (`read-only-commands.ts`) so
+ *      that layer's switch and log tag keep owning it.
  *   5. Every other segment starts with the token `git`, and only the
  *      pre-subcommand globals `-C <path>` (repeatable), `--no-pager` and
  *      `-P` are accepted — any other leading `-x` aborts, which is what
  *      rejects `-c`, `--config-env`, `--exec-path`, `--git-dir`,
  *      `--work-tree` and friends in one place.
- *   6. A non-echo segment (git or `head`) may not contain a quote. A quoted
- *      git argument hides its own name from every check below (for example
- *      `git diff "--output=/x"` writes a file under git's own quote handling
- *      while comparing unequal here), and keeping `head` under the same rule
- *      avoids a second tokenizer. (Quotes inside an ECHO argument are fine —
- *      that is what lets the agent write `echo "=== status ==="`.)
+ *   6. A non-echo segment (git, `head`, or `pwd`) may not contain a quote. A
+ *      quoted git argument hides its own name from every check below (for
+ *      example `git diff "--output=/x"` writes a file under git's own quote
+ *      handling while comparing unequal here), and keeping `head` and `pwd`
+ *      under the same rule avoids a second tokenizer. (Quotes inside an ECHO
+ *      argument are fine — that is what lets the agent write
+ *      `echo "=== status ==="`.)
  *   7. The subcommand is in the table below, no argument is `--ext-diff`,
  *      `--textconv` or `--output*`, and the subcommand's own rule holds —
  *      several git subcommands are read-only in their bare or listing form
@@ -67,22 +68,22 @@
  *     `ls-remote`): read-only on disk, but they leave the machine, so they
  *     keep asking.
  *   - Quoted arguments in a non-echo segment (`git -C "a b" status`,
- *     `git log --format='%h %s'`, `head "file name"`): rejected, because a
- *     quoted flag name slips past the flag checks below (for example
+ *     `git log --format='%h %s'`, `head "file name"`, `pwd "x"`): rejected,
+ *     because a quoted flag name slips past the flag checks below (for example
  *     `git diff "--output=x"` writes a file). Echo arguments may be quoted.
  *   - Any redirection (`git status 2>&1`, `git log > f`) and any other
  *     non-git consumer in a pipe (`git log | cat`, `git log | tee out`): the
  *     read side must never turn into a writer, so both keep asking. `head`
- *     is the one exception, and only when the chain still contains a git
- *     link; `head`-only chains (`head -n 5 README.md`, `ls | head`) stay
- *     with the basic layer.
+ *     and `pwd` are the only non-git links, and only when the chain still
+ *     contains a git link; head-only and pwd-only chains (`head -n 5
+ *     README.md`, `ls | head`, `pwd && ls`) stay with the basic layer.
  *   - `cd` (`cd repo && git status`), `sudo` / `env` / `sh -c` prefixes, and
- *     `printf` / `true` / `:` / `pwd`. `printf` writes only to stdout like
- *     `echo` and would be safe to add; the agent does not use it. `cd` changes
- *     what the following links read, so it stays out until something needs it.
- *     Add a name to `STDOUT_COMMANDS` (or the `head` rule) only with the same
- *     "no write, no exec, no network" argument, and keep `head` out of
- *     chains with no git link so the basic layer owns them.
+ *     `printf` / `true` / `:`. `printf` writes only to stdout like `echo` and
+ *     would be safe to add; the agent does not use it. `cd` changes what the
+ *     following links read, so it stays out until something needs it. Add a
+ *     name to `STDOUT_COMMANDS` (or the `head` / `pwd` rule) only with the
+ *     same "no write, no exec, no network" argument, and keep `head` and
+ *     `pwd` out of chains with no git link so the basic layer owns them.
  *
  * ponytail: two accepted ceilings, both documented in
  * `docs/adr/0003-read-only-command-fast-path.md`.
@@ -102,7 +103,7 @@
 
 /** Shell syntax we refuse to re-parse, tested against the WHOLE command text
  *  before it is split: redirection, substitution, subshells and blocks, line
- *  continuation, CR, NUL. Quotes are NOT here (rule 5 judges them per
+ *  continuation, CR, NUL. Quotes are NOT here (rule 6 judges them per
  *  segment) and neither are the command separators below. Inside a character
  *  class `$`, `(`, `)`, `{`, `}` are literal; `\x5c` is a single backslash. */
 const SHELL_SYNTAX = /[<>$`(){}\x5c\r\u0000]/
@@ -113,14 +114,16 @@ const SHELL_SYNTAX = /[<>$`(){}\x5c\r\u0000]/
  *  runs — so there is nothing there for us to vet. */
 const COMMAND_SEPARATOR = /[;&|\n]+/
 
-/** The one stdout-only command we accept anywhere in a chain. Its arguments
- *  are inert text: redirection is already rejected by `SHELL_SYNTAX`, so it
- *  cannot write a file, and it cannot start a process of its own. Anything
- *  with a write or exec flag (`tee`, `sort -o`, `sed -i`) must never be
- *  added here. */
+/** The one stdout-only command we accept anywhere in a chain, including a
+ *  chain with no git link. Its arguments are inert text: redirection is
+ *  already rejected by `SHELL_SYNTAX`, so it cannot write a file, and it
+ *  cannot start a process of its own. Anything with a write or exec flag
+ *  (`tee`, `sort -o`, `sed -i`) must never be added here. `pwd` is
+ *  deliberately NOT here: it is accepted only in a chain that also contains
+ *  a git link (rule 4), so a pwd-only chain stays with the basic layer. */
 const STDOUT_COMMANDS = new Set(['echo'])
 
-/** Quotes are rejected in every non-echo segment (rule 5). */
+/** Quotes are rejected in every non-echo segment (rule 6). */
 const QUOTES = /['"]/
 
 /** Global options we pass through before the subcommand. `-C` takes a path,
@@ -269,17 +272,18 @@ function matchSubcommand(subcommand: string, args: readonly string[]): string | 
   }
 }
 
-/** Result for one segment: its decision-log label and whether it is a git
- *  invocation. The caller requires at least one git link when the chain
- *  contains `head`, so a head-only chain stays with the basic layer. */
+/** Result for one segment: its decision-log label, whether it is a git
+ *  invocation, and whether it is a non-git link (`head` / `pwd`) accepted
+ *  only when the chain also contains a git link. */
 interface MatchedInvocation {
   readonly label: string
   readonly git: boolean
-  readonly head: boolean
+  readonly requiresGit: boolean
 }
 
-/** One segment: rule 3 (`echo`), rule 4 (`head`) or rules 5–7 (a single `git`
- *  invocation). The caller guarantees the whole text is free of `SHELL_SYNTAX`. */
+/** One segment: rule 3 (`echo`), rule 4 (`head` / `pwd`) or rules 5–7 (a
+ *  single `git` invocation). The caller guarantees the whole text is free of
+ *  `SHELL_SYNTAX`. */
 function matchSingleInvocation(segment: string): MatchedInvocation | undefined {
   const trimmed = segment.trim()
   if (trimmed.length === 0) return undefined
@@ -289,9 +293,13 @@ function matchSingleInvocation(segment: string): MatchedInvocation | undefined {
   // rule 6 rejects the rest.
   const tokens = trimmed.split(/\s+/)
   const command = tokens[0]
-  if (command !== undefined && STDOUT_COMMANDS.has(command)) return { label: command, git: false, head: false }
+  if (command !== undefined && STDOUT_COMMANDS.has(command)) {
+    return { label: command, git: false, requiresGit: false }
+  }
   if (QUOTES.test(trimmed)) return undefined
-  if (command === 'head') return { label: 'head', git: false, head: true }
+  if (command === 'head' || command === 'pwd') {
+    return { label: command, git: false, requiresGit: true }
+  }
   if (command !== 'git') return undefined
 
   const index = subcommandIndex(tokens)
@@ -302,7 +310,7 @@ function matchSingleInvocation(segment: string): MatchedInvocation | undefined {
   const args = tokens.slice(index + 1)
   if (args.some(isDangerousArgument)) return undefined
   const label = matchSubcommand(subcommand, args)
-  return label === undefined ? undefined : { label, git: true, head: false }
+  return label === undefined ? undefined : { label, git: true, requiresGit: false }
 }
 
 /**
@@ -325,17 +333,18 @@ export function matchReadOnlyGitCommand(command: string | undefined): string | u
   // safe, never because the first one is.
   const labels: string[] = []
   let hasGit = false
-  let hasHead = false
+  let requiresGit = false
   for (const segment of trimmed.split(COMMAND_SEPARATOR)) {
     const matched = matchSingleInvocation(segment)
     if (matched === undefined) return undefined
     labels.push(matched.label)
     if (matched.git) hasGit = true
-    if (matched.head) hasHead = true
+    if (matched.requiresGit) requiresGit = true
   }
-  // A `head` link is allowed only alongside at least one git invocation; a
-  // head-only chain stays with the basic layer (its own switch and log tag).
-  // An echo-only chain keeps its existing git-layer match.
-  if (hasHead && !hasGit) return undefined
+  // A `head` or `pwd` link is allowed only alongside at least one git
+  // invocation; a head-only or pwd-only chain stays with the basic layer (its
+  // own switch and log tag). An echo-only chain keeps its existing git-layer
+  // match.
+  if (requiresGit && !hasGit) return undefined
   return labels.join(' + ')
 }

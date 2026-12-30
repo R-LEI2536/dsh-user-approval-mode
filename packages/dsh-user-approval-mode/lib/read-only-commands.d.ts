@@ -10,8 +10,12 @@
  * smart-mode evaluator skip its LLM call.
  *
  * This is a separate layer from `read-only-git.ts`: the git parser's rules,
- * switch and log tag stay unchanged, and the two matchers do not cross-match.
- * A mixed chain (`git status && pwd`) fails BOTH layers and keeps asking.
+ * switch and log tag stay unchanged, and the two matchers do not cross-match
+ * except for the chain-dependent `head` / `pwd` links owned by the git layer
+ * when the chain also contains a git link. A mixed chain such as
+ * `git status && wc -l README.md` fails BOTH layers and keeps asking, while a
+ * pwd-only chain (`pwd`, `pwd && ls`) stays here and follows
+ * `readOnlyCommands`.
  *
  * Why a strict parse and not a regex: same reason as the git fast-path. An
  * allowlist's failure polarity is "too loose = silent privilege escalation",

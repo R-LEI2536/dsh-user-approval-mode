@@ -9,8 +9,10 @@
  * towards `undefined`.
  *
  * The new layer is independent of the read-only git layer: a mixed chain
- * (`git status && pwd`) must match NEITHER. `find` is checked position by
- * position against a whitelist, so an action word consumed as a one-argument
+ * such as `git status && wc -l file` must match NEITHER. The git layer owns
+ * `pwd` in a chain that also contains a git link, so `git status && pwd`
+ * stays in the DENIED table here. `find` is checked position by position
+ * against a whitelist, so an action word consumed as a one-argument
  * predicate's operand passes while the same word as a standalone action fails.
  */
 import test from 'node:test'
@@ -128,7 +130,8 @@ const DENIED: readonly string[] = [
   'find . -printf "%p\\n"',
   'find . -exec ls {} \\;',
 
-  // Chains with a non-basic link, including mixed git/basic chains.
+  // Chains with a non-basic link, including mixed git/basic chains. `pwd`
+  // stays denied here when a git link is present; the git layer owns it.
   'ls | cat',
   'wc -l file | cat',
   'grep x file | cat',

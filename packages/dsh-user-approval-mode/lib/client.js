@@ -29,8 +29,8 @@ window.__ModuleLoader__.load({
 			return APPROVAL_MODES.includes(mode) ? mode : null;
 		}
 		//#endregion
-		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/.agents/worktrees/smart-sleep-deny/packages/dsh-user-approval-mode/src/client/ApprovalModeChip.module.css.mjs
-		const css$1 = ".qSWMeG_container{align-items:center;min-width:0;max-width:100%;display:inline-flex}.qSWMeG_container>*{min-width:0}.qSWMeG_trigger{min-width:0;max-width:100%;height:28px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l1);cursor:pointer;background:0 0;border-radius:999px;align-items:center;gap:6px;padding:0 8px 0 12px;font-size:13px;font-weight:500;line-height:20px;transition:all .15s;display:inline-flex}.qSWMeG_trigger:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-interactive-bg-hover)}.qSWMeG_trigger:disabled{opacity:.5;cursor:not-allowed}.qSWMeG_label,.qSWMeG_mode{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.qSWMeG_label{font-weight:500}.qSWMeG_mode{color:var(--dsw-alias-brand-primary);font-weight:600}.qSWMeG_chevron{width:14px;height:14px;color:var(--dsw-alias-label-caption);flex:none;transition:transform .12s;display:inline-flex}.qSWMeG_chevronOpen{transform:rotate(180deg)}@container (width<=460px){.qSWMeG_trigger .qSWMeG_label{display:none}}";
+		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/packages/dsh-user-approval-mode/src/client/ApprovalModeChip.module.css.mjs
+		const css$1 = ".fRLqHq_container{align-items:center;min-width:0;max-width:100%;display:inline-flex}.fRLqHq_container>*{min-width:0}.fRLqHq_trigger{min-width:0;max-width:100%;height:28px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l1);cursor:pointer;background:0 0;border-radius:999px;align-items:center;gap:6px;padding:0 8px 0 12px;font-size:13px;font-weight:500;line-height:20px;transition:all .15s;display:inline-flex}.fRLqHq_trigger:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-interactive-bg-hover)}.fRLqHq_trigger:disabled{opacity:.5;cursor:not-allowed}.fRLqHq_label,.fRLqHq_mode{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.fRLqHq_label{font-weight:500}.fRLqHq_mode{color:var(--dsw-alias-brand-primary);font-weight:600}.fRLqHq_chevron{width:14px;height:14px;color:var(--dsw-alias-label-caption);flex:none;transition:transform .12s;display:inline-flex}.fRLqHq_chevronOpen{transform:rotate(180deg)}@container (width<=460px){.fRLqHq_trigger .fRLqHq_label{display:none}}";
 		const tagId$1 = "dsh-user-approval-mode/ApprovalModeChip.module.css";
 		if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId$1) + "]") === null) {
 			const tag = document.createElement("style");
@@ -40,12 +40,12 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var ApprovalModeChip_module_css_default = {
-			"chevron": "qSWMeG_chevron",
-			"chevronOpen": "qSWMeG_chevronOpen",
-			"container": "qSWMeG_container",
-			"label": "qSWMeG_label",
-			"mode": "qSWMeG_mode",
-			"trigger": "qSWMeG_trigger"
+			"chevron": "fRLqHq_chevron",
+			"chevronOpen": "fRLqHq_chevronOpen",
+			"container": "fRLqHq_container",
+			"label": "fRLqHq_label",
+			"mode": "fRLqHq_mode",
+			"trigger": "fRLqHq_trigger"
 		};
 		//#endregion
 		//#region src/client/ApprovalModeChip.tsx
@@ -170,8 +170,8 @@ window.__ModuleLoader__.load({
 			return a.length === b.length && a.every((entry, index) => entry === b[index]);
 		}
 		//#endregion
-		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/.agents/worktrees/smart-sleep-deny/packages/dsh-user-approval-mode/src/client/ApprovalModeSettings.module.css.mjs
-		const css = ".Lh3P1q_section{max-width:720px;color:var(--dsw-alias-label-primary);flex-direction:column;gap:12px;display:flex}.Lh3P1q_title{color:var(--dsw-alias-label-primary);margin:0;font-size:16px;font-weight:500;line-height:24px}.Lh3P1q_intro{color:var(--dsw-alias-label-tertiary);margin:0;font-size:14px;line-height:22px}.Lh3P1q_subSection{flex-direction:column;margin-top:16px;display:flex}.Lh3P1q_subSection:first-of-type{margin-top:4px}.Lh3P1q_subSectionHeader{color:var(--dsw-alias-label-primary);margin:0 0 8px;font-size:14px;font-weight:500;line-height:20px}.Lh3P1q_subSectionBody{border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);border-radius:10px;padding:0 16px}.Lh3P1q_field{border-top:1px solid var(--dsw-alias-border-l2);flex-direction:column;gap:6px;padding:12px 0;display:flex}.Lh3P1q_subSectionBody>.Lh3P1q_field:first-of-type{border-top:none}.Lh3P1q_head{align-items:center;gap:8px;display:flex}.Lh3P1q_label{min-width:0;color:var(--dsw-alias-label-primary);flex:1;font-size:13px;font-weight:500;line-height:1.5}.Lh3P1q_reset{font:inherit;color:var(--dsw-alias-label-secondary);cursor:pointer;background:0 0;border:none;flex:none;padding:0;font-size:12px;line-height:1.5}.Lh3P1q_reset:hover:not(:disabled){color:var(--dsw-alias-label-primary)}.Lh3P1q_reset:disabled{cursor:default;opacity:.4}.Lh3P1q_control{display:flex}.Lh3P1q_listInput{box-sizing:border-box;field-sizing:content;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);width:100%;min-height:34px;max-height:134px;color:var(--dsw-alias-label-primary);font:inherit;overflow-wrap:break-word;resize:none;border-radius:8px;padding:6px 12px;font-size:13px;line-height:20px;overflow-y:auto}.Lh3P1q_listInput::placeholder{color:var(--dsw-alias-label-dimmed)}.Lh3P1q_listInput:focus{border-color:var(--dsw-alias-brand-primary);outline:none}.Lh3P1q_hint{color:var(--dsw-alias-label-tertiary);margin:0;font-size:12px;line-height:1.5}.Lh3P1q_dropdownTrigger{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);min-width:200px;max-width:240px;height:32px;color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;border-radius:8px;justify-content:space-between;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:1.5;display:inline-flex}.Lh3P1q_dropdownTrigger:hover{border-color:var(--dsw-alias-border-l3)}.Lh3P1q_dropdownChevron{color:var(--dsw-alias-label-tertiary);flex:none;transition:transform .15s}.Lh3P1q_open .Lh3P1q_dropdownChevron{transform:rotate(180deg)}.Lh3P1q_dropdownValue{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.Lh3P1q_dropdownTrigger:disabled{cursor:default;opacity:.55}.Lh3P1q_dropdownTrigger:disabled:hover{border-color:var(--dsw-alias-border-l2)}.Lh3P1q_catalogStatus{color:var(--dsw-alias-label-tertiary);margin:12px 0 0;font-size:12px;line-height:1.5}.Lh3P1q_retry{font:inherit;color:var(--dsw-alias-brand-primary);cursor:pointer;background:0 0;border:none;margin-left:6px;padding:0;font-size:12px;text-decoration:underline}.Lh3P1q_retry:hover{color:var(--dsw-alias-label-primary)}.Lh3P1q_textarea{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);width:100%;min-height:88px;color:var(--dsw-alias-label-primary);font:inherit;resize:vertical;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.5}.Lh3P1q_textarea:focus{border-color:var(--dsw-alias-brand-primary);outline:none}.Lh3P1q_saveError{color:var(--dsw-alias-state-error-primary);margin:0;font-size:12px;line-height:18px}";
+		//#region \0dsh-css:/home/hive/projects/dsh-plugin_dev/dsh-user-approval/packages/dsh-user-approval-mode/src/client/ApprovalModeSettings.module.css.mjs
+		const css = ".DNtimq_section{max-width:720px;color:var(--dsw-alias-label-primary);flex-direction:column;gap:12px;display:flex}.DNtimq_title{color:var(--dsw-alias-label-primary);margin:0;font-size:16px;font-weight:500;line-height:24px}.DNtimq_intro{color:var(--dsw-alias-label-tertiary);margin:0;font-size:14px;line-height:22px}.DNtimq_subSection{flex-direction:column;margin-top:16px;display:flex}.DNtimq_subSection:first-of-type{margin-top:4px}.DNtimq_subSectionHeader{color:var(--dsw-alias-label-primary);margin:0 0 8px;font-size:14px;font-weight:500;line-height:20px}.DNtimq_subSectionBody{border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);border-radius:10px;padding:0 16px}.DNtimq_field{border-top:1px solid var(--dsw-alias-border-l2);flex-direction:column;gap:6px;padding:12px 0;display:flex}.DNtimq_subSectionBody>.DNtimq_field:first-of-type{border-top:none}.DNtimq_head{align-items:center;gap:8px;display:flex}.DNtimq_label{min-width:0;color:var(--dsw-alias-label-primary);flex:1;font-size:13px;font-weight:500;line-height:1.5}.DNtimq_reset{font:inherit;color:var(--dsw-alias-label-secondary);cursor:pointer;background:0 0;border:none;flex:none;padding:0;font-size:12px;line-height:1.5}.DNtimq_reset:hover:not(:disabled){color:var(--dsw-alias-label-primary)}.DNtimq_reset:disabled{cursor:default;opacity:.4}.DNtimq_control{display:flex}.DNtimq_listInput{box-sizing:border-box;field-sizing:content;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);width:100%;min-height:34px;max-height:134px;color:var(--dsw-alias-label-primary);font:inherit;overflow-wrap:break-word;resize:none;border-radius:8px;padding:6px 12px;font-size:13px;line-height:20px;overflow-y:auto}.DNtimq_listInput::placeholder{color:var(--dsw-alias-label-dimmed)}.DNtimq_listInput:focus{border-color:var(--dsw-alias-brand-primary);outline:none}.DNtimq_hint{color:var(--dsw-alias-label-tertiary);margin:0;font-size:12px;line-height:1.5}.DNtimq_dropdownTrigger{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);min-width:200px;max-width:240px;height:32px;color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;border-radius:8px;justify-content:space-between;align-items:center;gap:8px;padding:0 12px;font-size:13px;line-height:1.5;display:inline-flex}.DNtimq_dropdownTrigger:hover{border-color:var(--dsw-alias-border-l3)}.DNtimq_dropdownChevron{color:var(--dsw-alias-label-tertiary);flex:none;transition:transform .15s}.DNtimq_open .DNtimq_dropdownChevron{transform:rotate(180deg)}.DNtimq_dropdownValue{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.DNtimq_dropdownTrigger:disabled{cursor:default;opacity:.55}.DNtimq_dropdownTrigger:disabled:hover{border-color:var(--dsw-alias-border-l2)}.DNtimq_catalogStatus{color:var(--dsw-alias-label-tertiary);margin:12px 0 0;font-size:12px;line-height:1.5}.DNtimq_retry{font:inherit;color:var(--dsw-alias-brand-primary);cursor:pointer;background:0 0;border:none;margin-left:6px;padding:0;font-size:12px;text-decoration:underline}.DNtimq_retry:hover{color:var(--dsw-alias-label-primary)}.DNtimq_textarea{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);width:100%;min-height:88px;color:var(--dsw-alias-label-primary);font:inherit;resize:vertical;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.5}.DNtimq_textarea:focus{border-color:var(--dsw-alias-brand-primary);outline:none}.DNtimq_saveError{color:var(--dsw-alias-state-error-primary);margin:0;font-size:12px;line-height:18px}";
 		const tagId = "dsh-user-approval-mode/ApprovalModeSettings.module.css";
 		if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId) + "]") === null) {
 			const tag = document.createElement("style");
@@ -181,27 +181,27 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var ApprovalModeSettings_module_css_default = {
-			"catalogStatus": "Lh3P1q_catalogStatus",
-			"control": "Lh3P1q_control",
-			"dropdownChevron": "Lh3P1q_dropdownChevron",
-			"dropdownTrigger": "Lh3P1q_dropdownTrigger",
-			"dropdownValue": "Lh3P1q_dropdownValue",
-			"field": "Lh3P1q_field",
-			"head": "Lh3P1q_head",
-			"hint": "Lh3P1q_hint",
-			"intro": "Lh3P1q_intro",
-			"label": "Lh3P1q_label",
-			"listInput": "Lh3P1q_listInput",
-			"open": "Lh3P1q_open",
-			"reset": "Lh3P1q_reset",
-			"retry": "Lh3P1q_retry",
-			"saveError": "Lh3P1q_saveError",
-			"section": "Lh3P1q_section",
-			"subSection": "Lh3P1q_subSection",
-			"subSectionBody": "Lh3P1q_subSectionBody",
-			"subSectionHeader": "Lh3P1q_subSectionHeader",
-			"textarea": "Lh3P1q_textarea",
-			"title": "Lh3P1q_title"
+			"catalogStatus": "DNtimq_catalogStatus",
+			"control": "DNtimq_control",
+			"dropdownChevron": "DNtimq_dropdownChevron",
+			"dropdownTrigger": "DNtimq_dropdownTrigger",
+			"dropdownValue": "DNtimq_dropdownValue",
+			"field": "DNtimq_field",
+			"head": "DNtimq_head",
+			"hint": "DNtimq_hint",
+			"intro": "DNtimq_intro",
+			"label": "DNtimq_label",
+			"listInput": "DNtimq_listInput",
+			"open": "DNtimq_open",
+			"reset": "DNtimq_reset",
+			"retry": "DNtimq_retry",
+			"saveError": "DNtimq_saveError",
+			"section": "DNtimq_section",
+			"subSection": "DNtimq_subSection",
+			"subSectionBody": "DNtimq_subSectionBody",
+			"subSectionHeader": "DNtimq_subSectionHeader",
+			"textarea": "DNtimq_textarea",
+			"title": "DNtimq_title"
 		};
 		//#endregion
 		//#region src/client/ApprovalModeSettings.tsx
@@ -1121,7 +1121,7 @@ window.__ModuleLoader__.load({
 			"desc.shellTools": "Tools classified as the \"shell\" family — command execution. Always require approval under request and auto-edit modes.",
 			"desc.readOnlyTools": "Tools classified as the \"read-only\" family. Always allowed regardless of mode.",
 			"desc.autoAllowTools": "Tools listed here run without an approval prompt, regardless of which tool family they belong to; listing a tool in two places does not conflict. run_code and the dsh-mnemon tools are included by default; see \"run_code pure expressions\" below for how run_code programs are judged.",
-			"desc.readOnlyGitCommands": "When on, git commands that inspect the repository (such as git status, git log, and git diff) run without approval, including several joined in a row or piped into head. Commands that change the repository or write files still need approval.",
+			"desc.readOnlyGitCommands": "When on, git commands that inspect the repository (such as git status, git log, and git diff) run without approval, including several joined in a row or linked with head or pwd (such as git status && pwd). A pwd-only chain follows the basic-command switch; commands that change the repository or write files still need approval.",
 			"desc.readOnlyCommands": "Under request, auto-edit, and smart, strictly parsed read-only commands run without approval; commands that write, execute, or use the network, and chains with redirection, substitution, or other commands still need approval.",
 			"desc.runCodePureExpressions": "When on, code in run_code that does not call tools (computing, loops, text handling, and so on) runs without a separate approval; each tool call is still approved on its own, and that code cannot read or write files or use the network by itself. When off, only direct tool calls, receiving their results, and simple return values are allowed.",
 			"desc.smartDenySleep": "In smart mode, deny a shell command that is a single standalone sleep command without an approval prompt. Commands that also do other things, run in a loop, use sudo, or run through another command still follow the normal flow.",
@@ -1173,7 +1173,7 @@ window.__ModuleLoader__.load({
 			"desc.shellTools": "归为「shell 族」的工具——命令执行类。在 request 和 auto-edit 模式下都需要审批。",
 			"desc.readOnlyTools": "归为「只读族」的工具。任何模式下都放行。",
 			"desc.autoAllowTools": "这里列出的工具直接执行，不弹审批，跟它属于哪个工具族无关；和工具族名单重复也不冲突。默认包含 run_code 和 dsh-mnemon 的工具，run_code 的判断规则见下方「run_code 纯表达式」。",
-			"desc.readOnlyGitCommands": "开启后，查看仓库的 git 命令（如 git status、git log、git diff）直接放行，连续执行多条或接 head 查看前几行也算；会修改仓库或写文件的命令仍要审批。",
+			"desc.readOnlyGitCommands": "开启后，查看仓库的 git 命令（如 git status、git log、git diff）直接放行，连续执行多条或接 head、pwd 环节也算（如 git status && pwd）；纯 pwd 链跟随基础命令开关；会修改仓库或写文件的命令仍要审批。",
 			"desc.readOnlyCommands": "在 request / auto-edit / smart 模式下，严格解析后的只读命令直接放行；会写入、执行或联网的命令，以及带有重定向、命令替换或混入其他命令的链仍要审批。",
 			"desc.runCodePureExpressions": "开启后，run_code 里不调用工具的代码（如计算、循环、文本处理）可以直接运行，不用单独审批；代码里每次调用工具仍会逐个审批，这类代码本身不能读写文件或联网。关闭后只允许直接调用工具、接收结果并返回简单值。",
 			"desc.smartDenySleep": "智能模式下，整条命令只有一条 sleep 命令时直接拒绝，不弹审批；和其它命令连用、循环、使用 sudo 或通过其他命令包装执行时，仍走原有流程。",

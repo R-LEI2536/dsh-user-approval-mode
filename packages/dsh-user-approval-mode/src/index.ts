@@ -12,9 +12,9 @@
  * - `off`      关闭模式系统，恢复官方原版行为（闸不拦截任何调用）。
  *
  * 只读 git 命令快路径（`readOnlyGitCommands`，默认开）：在 request /
- * auto-edit / smart 下，严格解析后的只读 git 命令链（可带 `echo`、`head`
- * 环节；含 `head` 时至少包含一个 git 调用）免审。解析规则与已知天花板见
- * src/read-only-git.ts 与
+ * auto-edit / smart 下，严格解析后的只读 git 命令链（可带 `echo`、`head`、
+ * `pwd` 环节；含 `head` 或 `pwd` 时至少包含一个 git 调用）免审；纯 `pwd`
+ * 链仍归基础命令层。解析规则与已知天花板见 src/read-only-git.ts 与
  * docs/adr/0003-read-only-command-fast-path.md。该规则同时以打包 skill
  * `skills/dsh-approval-shell-style/SKILL.md` 的形式提供给会话（见
  * src/approval-skill.ts）。
@@ -22,8 +22,9 @@
  * 只读基础命令快路径（`readOnlyCommands`，默认开）：在 request / auto-edit /
  * smart 下，严格解析后的 `pwd` / `ls` / `find` / `wc` / `grep` / `head`
  * （以及链中的 `echo` 段）免审。
- * 它与只读 git 层独立，混合链两层都不匹配；规则见 src/read-only-commands.ts
- * 与 docs/adr/0005-read-only-basic-command-layer.md。
+ * 它与只读 git 层独立；含 git 环节与 `head` / `pwd` 的链归 git 层，其余
+ * 混合链两层都不匹配；规则见 src/read-only-commands.ts 与
+ * docs/adr/0005-read-only-basic-command-layer.md。
  *
  * smart 单条 sleep 硬拒绝（`smartDenySleep`，默认开）：在 smart 模式的 shell
  * 分支里、sandbox 提权检查与五步流水线之前，整条命令只有一条独立 `sleep`
@@ -164,8 +165,9 @@ export interface Config {
   /** 未分类工具的策略：`ask`（默认，fail-safe）或 `allow`。 */
   unclassified?: 'ask' | 'allow'
   /** 只读 git 命令免审快路径的开关（默认 true，设置页可改）。严格解析后的
-   *  单条只读 git 调用在 request/auto-edit/smart 下免审；关闭则恢复
-   *  「shell 一律弹窗」。 */
+   *  只读 git 调用或只读 git 链（链中可含 `echo`、`head` 或 `pwd` 环节）在
+   *  request/auto-edit/smart 下免审；关闭则恢复「shell 一律弹窗」。纯 `pwd`
+   *  链仍由 `readOnlyCommands` 控制。 */
   readOnlyGitCommands?: boolean
   /** 只读基础命令免审快路径的开关（默认 true，设置页可改）。严格解析后的
    *  `pwd` / `ls` / `find` / `wc` / `grep` / `head`（以及链中的 `echo` 段）在
@@ -260,11 +262,11 @@ export const Config: Schema<Config, VolatileConfig> = Schema.object({
     .description('Strategy for tools that fall in no family: "ask" (fail-safe, default) or "allow" (permissive).'),
   readOnlyGitCommands: Schema.boolean()
     .default(true)
-    .description('Auto-allow a strictly-parsed chain of read-only git commands (git status, git log, git diff, …) with optional echo and head links, in the shell family instead of prompting; a head-only chain stays with readOnlyCommands. Turn it off to restore "shell always asks" under request and auto-edit. See docs/adr/0003-read-only-command-fast-path.md.')
+    .description('Auto-allow a strictly-parsed chain of read-only git commands (git status, git log, git diff, …) with optional echo, head, or pwd links, in the shell family instead of prompting; a head-only or pwd-only chain stays with readOnlyCommands. Turn it off to restore "shell always asks" under request and auto-edit. See docs/adr/0003-read-only-command-fast-path.md.')
     .volatile(),
   readOnlyCommands: Schema.boolean()
     .default(true)
-    .description('Auto-allow a strictly-parsed chain of read-only basic commands in the shell family instead of prompting. Commands that write, execute, or use the network, and chains with redirection, substitution, or other commands still require approval. Turn it off to restore "shell always asks" under request and auto-edit. Independent of readOnlyGitCommands: a mixed chain matches neither layer. See docs/adr/0005-read-only-basic-command-layer.md.')
+    .description('Auto-allow a strictly-parsed chain of read-only basic commands in the shell family instead of prompting. Commands that write, execute, or use the network, and chains with redirection, substitution, or other commands still require approval. Turn it off to restore "shell always asks" under request and auto-edit. Independent of readOnlyGitCommands: a chain that combines head or pwd with a git link follows the git layer, while other mixed chains match neither. See docs/adr/0005-read-only-basic-command-layer.md.')
     .volatile(),
   runCodePureExpressions: Schema.boolean()
     .default(true)
