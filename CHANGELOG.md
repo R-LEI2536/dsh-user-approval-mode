@@ -5,9 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.22.0] - 2027-01-02
 
 ### Changed
+
+- **Version bumped to 0.22.0** across the shell and both component packages.
 
 - **Timeline tools ship auto-allowed.** The five tools of the experimental
   Timeline plugin (`timeline_tree`, `timeline_tasks`, `timeline_pull`,
@@ -18,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `autoAllowTools` only. Installs that already save an `autoAllowTools` value
   keep it until the list is edited or reset. Hosts without the plugin are
   unaffected. CONTEXT, both READMEs, and the rebuilt `lib/` are included.
+
+### Verified
+
+- `pnpm build`, `pnpm test` (273 approval-mode tests plus the reject-policy
+  test and drift check), and `pnpm typecheck` pass.
 
 ## [0.21.0] - 2026-12-30
 
