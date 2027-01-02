@@ -160,12 +160,14 @@ The schema defaults live in `packages/dsh-user-approval-mode/src/index.ts`; the 
 | **Edit** | `write`, `edit`, `apply_patch`, `str_replace_editor`, `update_goal`, `create_worktree`, `office_convert`, `office_recalculate` | File modifications; auto-approved under `auto-edit` |
 | **Shell** | `bash`, `pwsh`, `tool:bash`, `tool:pwsh` | Command execution; prompts unless the fast path allows it |
 | **Read-only** | `read`, `glob`, `grep`, `read_image`, `list_directory`, `todo_write`, `list_subagent_models`, `schedule_list`, `schedule_view`, `working_directory`, `list_agents`, `job_list`, `get_goal`, `office_render` | Always allowed |
-| **Auto-allow** | `ask_user_question`, `exit_plan_mode`, `job_output`, `skill`, `subagent`, `subagent_fork`, `present`, `wait_agent`, `send_message`, `job_kill`, `team_task_create`, `team_task_get`, `team_task_list`, `team_task_update`, `run_code`, plus all 17 `mnemon_*` tools | Always bypass approval; checked before families |
+| **Auto-allow** | `ask_user_question`, `exit_plan_mode`, `job_output`, `skill`, `subagent`, `subagent_fork`, `present`, `wait_agent`, `send_message`, `job_kill`, `team_task_create`, `team_task_get`, `team_task_list`, `team_task_update`, `run_code`, `timeline_tree`, `timeline_tasks`, `timeline_pull`, `timeline_read`, `timeline_reply`, plus all 17 `mnemon_*` tools | Always bypass approval; checked before families |
 | **Other** | *all other tools* | Follows `unclassified` (`ask` by default) |
 
 `run_code` is the `ptc` preset's transport and is deliberately outside every family: it ships in `autoAllowTools`, and approval lands on the top-level code inspection plus each sub-call. Adding it to a family list changes nothing; only removing it from `autoAllowTools` gates the program itself.
 
 All 17 `mnemon_*` tools from `dsh-mnemon` ship auto-allowed; tool names a host does not register are never matched.
+
+All five `timeline_*` tools from the experimental Timeline plugin (`timeline_tree`, `timeline_tasks`, `timeline_pull`, `timeline_read`, `timeline_reply`) ship auto-allowed; a host that does not register them never matches the names.
 
 `apply_patch` is in the default edit list. DSH 0.4 resolves `applyPatch` from `edit` (on by default), so it is registered alongside `write` and `edit`. Older hosts, or a host with `applyPatch: false`, never register it, and the name is inert there.
 

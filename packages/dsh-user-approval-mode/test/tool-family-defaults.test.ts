@@ -133,6 +133,25 @@ test('defaults: all 17 dsh-mnemon tools ship auto-allowed', () => {
   }
 })
 
+test('defaults: all five timeline tools ship auto-allowed', () => {
+  // The Timeline plugin (the experimental timeline package in DSH) replaces
+  // Todo with five planning tools. They only touch session-local plan state,
+  // never files or the shell, so a deployment should not prompt for them at
+  // every checkpoint. Hosts without the plugin are unaffected: an unregistered
+  // name never matches.
+  const TIMELINE_TOOLS = [
+    'timeline_tree', 'timeline_tasks', 'timeline_pull', 'timeline_read', 'timeline_reply',
+  ]
+  const list = defaultList('autoAllowTools')
+  for (const name of TIMELINE_TOOLS) {
+    assert.ok(list.includes(name), `autoAllowTools must default to include ${name}`)
+  }
+  for (const family of ['editTools', 'shellTools', 'readOnlyTools'] as const) {
+    const overlap = defaultList(family).filter(name => name.startsWith('timeline_'))
+    assert.deepEqual(overlap, [], `timeline_* tools must not appear in ${family}`)
+  }
+})
+
 test('defaults: run_code ships auto-allowed as the PTC transport', () => {
   // PTC agent-preset sessions expose only `run_code` to the model, and its
   // program's `tools.*` sub-calls re-enter the same `tools/pre-execute`
